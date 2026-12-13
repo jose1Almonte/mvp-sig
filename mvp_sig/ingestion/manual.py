@@ -75,11 +75,11 @@ def sanear_nombre(nombre: str, sufijo: str = "") -> str:
     """Limpia un nombre de archivo para poder guardarlo en disco.
 
     El nombre se trata como **texto plano**, no como ruta: un nombre como
-    «Acta: revisión/2026» no debe truncarse a «2026» porque el `/` se
+    "Acta: revisión/2026" no debe truncarse a "2026" porque el `/` se
     interprete como separador de carpetas.  Los caracteres no válidos se
     sustituyen por `_`.
 
-    Si se indica `sufijo` (p. ej. «.txt») y el nombre no lleva ya una
+    Si se indica `sufijo` (p. ej. ".txt") y el nombre no lleva ya una
     extensión admitida, se le añade.
     """
     base = (nombre or "").strip() or "evidencia"
@@ -98,7 +98,7 @@ def nombre_disponible(pipeline, nombre: str) -> tuple[str, list[str]]:
 
     * El nombre coincide con un documento **del corpus**: la matriz de
       trazabilidad mostraría dos fuentes indistinguibles, así que la copia
-      manual se marca con el sufijo «(manual)».
+      manual se marca con el sufijo "(manual)".
     * El nombre coincide con **otra evidencia manual** ya registrada: en ese
       caso se trata de una actualización, no de un documento nuevo, y se
       conserva el nombre para que el registro siga siendo idempotente.
@@ -112,7 +112,7 @@ def nombre_disponible(pipeline, nombre: str) -> tuple[str, list[str]]:
     # se conserva el nombre para que el registro siga siendo idempotente.
     if any(base in str(r.get("ruta") or "") for r in homonimos):
         avisos.append(
-            f"«{nombre}» ya estaba registrada como evidencia manual; "
+            f'"{nombre}" ya estaba registrada como evidencia manual; '
             "se actualizó con el contenido nuevo."
         )
         return nombre, avisos
@@ -120,8 +120,8 @@ def nombre_disponible(pipeline, nombre: str) -> tuple[str, list[str]]:
     if homonimos:
         candidato = f"{Path(nombre).stem} (manual){Path(nombre).suffix}"
         avisos.append(
-            f"Ya existe un documento llamado «{nombre}» en el corpus; "
-            f"la evidencia se registró como «{candidato}»."
+            f'Ya existe un documento llamado "{nombre}" en el corpus; '
+            f'la evidencia se registró como "{candidato}".'
         )
         return candidato, avisos
 
@@ -251,7 +251,7 @@ def registrar_archivo(
       no está en disco).
 
     `extension` es la extensión original del archivo cuando el nombre elegido
-    no la lleva (p. ej. «Acta de revisión» para un PDF subido).
+    no la lleva (p. ej. "Acta de revisión" para un PDF subido).
     """
     avisos: list[str] = []
 
@@ -346,7 +346,7 @@ def _registrar_en_pipeline(
         ambito_principal=registro.ambito_principal,
         tipo_documento=registro.tipo_documento,
         mensaje=(
-            f"«{registro.documento}» registrada: {len(chunks)} fragmentos indexados. "
+            f'"{registro.documento}" registrada: {len(chunks)} fragmentos indexados. '
             "Ya puede ser citada por el diagnóstico."
         ),
         avisos=avisos,

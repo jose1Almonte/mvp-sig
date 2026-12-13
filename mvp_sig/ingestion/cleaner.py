@@ -62,9 +62,36 @@ class Chunk:
 # --------------------------------------------------------------------------- #
 # Limpieza
 # --------------------------------------------------------------------------- #
+_RE_FILA_SEPARADORA = re.compile(r"^\s*[\|\-\=\+_:.\s]{2,}\s*$")
+_RE_PIPES_MULTIPLES = re.compile(r"\s*\|\s*(?:\|\s*)+")
+
+
+def limpiar_tablas_ruidosas(texto: str) -> str:
+    """Depura filas separadoras, celdas vacías y delimitadores redundantes en tablas."""
+    if not texto:
+        return ""
+    lineas_limpias: list[str] = []
+    for ln in texto.splitlines():
+        s = ln.strip()
+        if not s:
+            continue
+        if _RE_FILA_SEPARADORA.match(s):
+            continue
+        if "|" in s:
+            celdas = [c.strip() for c in s.split("|")]
+            celdas = [c for c in celdas if c and not _RE_FILA_SEPARADORA.match(c)]
+            if not celdas:
+                continue
+            s = _RE_PIPES_MULTIPLES.sub(" | ", " | ".join(celdas))
+        lineas_limpias.append(s)
+    return "\n".join(lineas_limpias)
+
+
 def limpiar_bloque(texto: str, es_norma: bool = False) -> str:
     texto = colapsar_espacios(texto)
     texto = limpiar_pies_de_pagina(texto)
+    if not es_norma:
+        texto = limpiar_tablas_ruidosas(texto)
     if es_norma:
         texto = limpiar_ruido_iso(texto)
     return texto.strip()
@@ -108,12 +135,7 @@ _SALTOS = ["\n\n", "\n", ". ", "; ", ", ", " "]
 
 
 def sufijo_ruta(ruta: str) -> str:
-    """Huella corta de la ruta del documento.
-
-    El corpus CIL ONG contiene nombres de archivo repetidos en carpetas
-    distintas (17 duplicados). Sin esta huella, dos documentos homónimos
-    generarían identificadores de fragmento idénticos.
-    """
+    """Huella corta de la ruta del documento para evitar colisiones entre homónimos."""
     return hashlib.sha1(str(ruta).encode("utf-8")).hexdigest()[:6]
 
 

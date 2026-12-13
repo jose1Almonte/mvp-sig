@@ -21,7 +21,7 @@ class InformeFalso:
             "generado": "2026-10-21T10:00:00Z",
             "proveedor": "ollama",
             "modelo": "llama3.1:8b",
-            "organizacion": "METUNIMET",
+            "organizacion": "Industrias Poliméricas Miranda, C.A. (IPM)",
             "resumen_ejecutivo": "Cumplimiento parcial del SIG.",
             "advertencias": [],
             "metricas": {"cumplimiento_pct": 66.7},
@@ -55,7 +55,7 @@ class TestPayload:
     def test_el_payload_lleva_el_informe_y_el_resumen(self):
         p = n8n.payload_diagnostico(InformeFalso())
         assert p["evento"] == "diagnostico.sig"
-        assert p["informe"]["organizacion"] == "METUNIMET"
+        assert p["informe"]["organizacion"] == "Industrias Poliméricas Miranda, C.A. (IPM)"
         assert len(p["informe"]["resultados"]) == 3
 
     def test_el_resumen_agrega_los_veredictos(self):
@@ -63,7 +63,7 @@ class TestPayload:
         r = p["resumen"]
         assert r["veredictos"] == {"CUMPLE": 1, "NO_CUMPLE": 2}
         assert r["total_requisitos"] == 3
-        assert r["organizacion"] == "METUNIMET"
+        assert r["organizacion"] == "Industrias Poliméricas Miranda, C.A. (IPM)"
 
     def test_el_resumen_calcula_el_porcentaje_de_trazabilidad(self):
         p = n8n.payload_diagnostico(InformeFalso())
@@ -126,6 +126,12 @@ class TestFlujoExportable:
             if n["type"] == "n8n-nodes-base.httpRequest"
         ]
         assert any("/diagnostico" in u for u in urls)
+
+    def test_el_flujo_no_tiene_terminos_prohibidos(self):
+        texto = n8n.ruta_flujo().read_text(encoding="utf-8")
+        assert "MVP" not in texto
+        assert "UNT" not in texto
+        assert "\u2014" not in texto
 
     def test_todas_las_conexiones_apuntan_a_nodos_existentes(self):
         datos = json.loads(n8n.ruta_flujo().read_text(encoding="utf-8"))

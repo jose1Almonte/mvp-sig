@@ -1,4 +1,4 @@
-"""Interfaz web del MVP (Streamlit).
+"""Interfaz web del sistema demostrativo (Streamlit).
 
 Ejecución:  streamlit run mvp_sig/ui/app.py
 """
@@ -23,7 +23,7 @@ from mvp_sig.pipeline import Pipeline
 from mvp_sig.settings import CORPUS_EVIDENCIAS, NORMAS, PATHS
 
 st.set_page_config(
-    page_title="Diagnóstico inteligente de SIG · MVP",
+    page_title="Diagnóstico inteligente de SIG: sistema demostrativo",
     page_icon="🧭",
     layout="wide",
 )
@@ -60,7 +60,11 @@ def barra_lateral() -> None:
         provs = proveedores_disponibles()
         for p in provs:
             estado = "🟢 disponible" if p.get("disponible") else "⚪ no disponible"
-            st.markdown(f"**{p['proveedor']}** · `{p.get('modelo', '-')}` — {estado}")
+            st.markdown(f"**{p['proveedor']}** · `{p.get('modelo', '-')}`: {estado}")
+        st.caption(
+            "Disponibilidad en Venezuela a 0 USD extra: Ollama local y Google Gemini API. "
+            "OpenAI y Anthropic quedan como referencia económica (con restricción regional)."
+        )
 
         st.subheader("Alcance del diagnóstico")
         normas_sel = st.multiselect(
@@ -156,16 +160,16 @@ def barra_lateral() -> None:
             help="Solo se usa cuando el modo es 'Por límite'. En 'Por normas ISO completas' se evalúan TODOS los requisitos de las normas seleccionadas.",
         )
         top_k = st.slider("Fragmentos recuperados por requisito (k)", 1, 12, 5)
-        organizacion = st.text_input("Organización evaluada", "METUNIMET — Manufacturas Metalmecánicas")
+        organizacion = st.text_input("Organización evaluada", "Industrias Poliméricas Miranda, C.A. (IPM)")
         con_resumen = st.checkbox("Generar resumen ejecutivo con LLM", value=True)
 
         st.subheader("Corpus de evidencias")
         raiz = st.text_input("Carpeta del corpus", str(CORPUS_EVIDENCIAS))
         motor_ext = st.selectbox(
             "Motor de extracción",
-            options=["auto", "pypdf/docx", "docling"],
+            options=["nativo", "auto", "docling"],
             index=0,
-            help="auto: usa Docling para PDFs si está disponible. docling: fuerza Docling. pypdf/docx: usa extractores actuales.",
+            help="nativo: usa pypdf, python-docx, openpyxl y xlrd. auto: usa Docling para PDFs si está disponible con respaldo pypdf. docling: fuerza Docling.",
         )
 
     st.session_state["cfg"] = {
@@ -193,7 +197,7 @@ pipeline = obtener_pipeline()
 st.title("Sistema inteligente de diagnóstico de Sistemas Integrados de Gestión")
 st.caption(
     "Verificación de requisitos normativos contra la evidencia documental de la organización, "
-    "con trazabilidad requisito–evidencia verificada sobre la cita."
+    "con trazabilidad requisito-evidencia verificada sobre la cita."
 )
 
 estado = pipeline.estado()
@@ -400,7 +404,7 @@ with tabs[0]:
                 for _, r in nc.iterrows():
                     icono = VERDICTO_COLOR.get(r["veredicto"], "")
                     with st.expander(
-                        f"{icono} {r['requisito_id']} · {r['norma']} cl.{r['clausula']} — {r['severidad'] or 'sin severidad'}"
+                        f"{icono} {r['requisito_id']} · {r['norma']} cl.{r['clausula']} ({r['severidad'] or 'sin severidad'})"
                     ):
                         st.markdown(f"**Requisito:** {r['requisito']}")
                         if r["hallazgo"]:
@@ -423,7 +427,7 @@ with tabs[0]:
 # Pestaña: matriz de trazabilidad
 # --------------------------------------------------------------------------- #
 with tabs[1]:
-    st.subheader("Matriz de trazabilidad requisito–evidencia")
+    st.subheader("Matriz de trazabilidad requisito-evidencia")
     informe = st.session_state.get("informe")
     if informe is None:
         st.info("Ejecuta un diagnóstico para construir la matriz.")
@@ -617,7 +621,7 @@ with tabs[4]:
         # ------------------------------------------------------------------ #
         st.markdown("#### Inventario de evidencias")
         st.caption(
-            "Selecciona una fila de la tabla —o el desplegable de debajo— para corregir su "
+            "Selecciona una fila de la tabla o el desplegable de abajo para corregir su "
             "clasificación (ámbito, tipo documental, "
             "organización, código), reindexarla tras un cambio en el archivo original, "
             "o retirarla del diagnóstico. La exclusión conserva el archivo y **persiste** "
@@ -861,7 +865,7 @@ with tabs[4]:
             st.divider()
             st.caption(
                 "Para comprobar que una evidencia concreta es recuperable por el LLM, use la prueba "
-                "de búsqueda de la vista «Registrar evidencia»."
+                "de búsqueda de la vista \"Registrar evidencia\"."
             )
 
     else:
@@ -869,7 +873,7 @@ with tabs[4]:
         st.caption(
             "Incorpora evidencia que no viene del corpus: un acta pegada desde un correo, un "
             "reporte exportado del sistema, un documento suelto. Se indexa de forma incremental "
-            "—no reindexa el corpus— y queda disponible para ser citada por el diagnóstico."
+            "sin reindexar el corpus, y queda disponible para ser citada por el diagnóstico."
         )
 
         modo = st.radio(
@@ -1011,8 +1015,8 @@ with tabs[4]:
                 hide_index=True,
             )
             st.caption(
-                "Para corregir la clasificación o dar de baja una evidencia, vaya a la vista "
-                "«Inventario y edición del corpus»."
+                'Para corregir la clasificación o dar de baja una evidencia, vaya a la vista '
+                '"Inventario y edición del corpus".'
             )
 
         st.divider()
@@ -1071,7 +1075,7 @@ with tabs[5]:
                     cfg["raiz"],
                     extensiones=tuple(ext),
                     limite=int(limite_docs) or None,
-                    motor_extraccion=cfg.get("motor_extraccion", "auto"),
+                    motor_extraccion=cfg.get("motor_extraccion", "nativo"),
                 )
                 pipeline.indexar_requisitos()
                 st.session_state["ingesta"] = resultado.to_dict()

@@ -1,4 +1,4 @@
-"""API REST del MVP de diagnóstico de SIG (FastAPI).
+"""API REST del sistema demostrativo de diagnóstico de SIG (FastAPI).
 
 Ejecución:  uvicorn mvp_sig.api.main:app --reload --port 8000
 Documentación: http://localhost:8000/docs
@@ -34,7 +34,7 @@ from mvp_sig.pipeline import Pipeline
 from mvp_sig.settings import CORPUS_EVIDENCIAS, NORMAS, PATHS
 
 app = FastAPI(
-    title="MVP · Diagnóstico inteligente de Sistemas Integrados de Gestión",
+    title="Sistema demostrativo: Diagnóstico inteligente de Sistemas Integrados de Gestión",
     description=(
         "Sistema de diagnóstico de cumplimiento normativo ISO 9001 / 14001 / 45001 "
         "basado en IA generativa y arquitectura RAG, con trazabilidad "
@@ -142,6 +142,7 @@ def ingesta(req: IngestaRequest) -> dict:
             raiz,
             extensiones=tuple(req.extensiones),
             limite=req.limite,
+            motor_extraccion=req.motor_extraccion,
         )
         if req.reindexar_requisitos:
             pipeline.indexar_requisitos()

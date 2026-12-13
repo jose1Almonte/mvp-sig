@@ -186,7 +186,7 @@ def _token_previo(texto: str, pos: int) -> Contexto:
     while k >= 0 and not texto[k].isspace():
         k -= 1
     bruto = texto[k + 1 : j + 1]
-    token = bruto.strip(".,;:()[]{}\"'«»").lower()
+    token = bruto.strip(".,;:()[]{}\"'\u00ab\u00bb").lower()
     separador = texto[j + 1 : pos]
     cierra_frase = bruto[-1:] in ".,;:" or separador[:1] in ".,"
 
@@ -201,7 +201,7 @@ def _token_previo(texto: str, pos: int) -> Contexto:
         k2 = j2
         while k2 >= 0 and not texto[k2].isspace():
             k2 -= 1
-        token_previo = texto[k2 + 1 : j2 + 1].strip(".,;:()[]{}\"'«»").lower()
+        token_previo = texto[k2 + 1 : j2 + 1].strip(".,;:()[]{}\"'\u00ab\u00bb").lower()
         sep_previo = texto[j2 + 1 : k + 1]
 
     return Contexto(token, separador, cierra_frase, token_previo, sep_previo, k + 1)
@@ -225,7 +225,7 @@ def _empieza_titulo(texto: str, pos: int) -> bool:
     if not resto:
         return False
     c = resto[0]
-    return c.isupper() or c in "\"'“«("
+    return c.isupper() or c in "\"'\u201c\u00ab("
 
 
 def _partes_validas(texto: str) -> tuple[int, ...] | None:

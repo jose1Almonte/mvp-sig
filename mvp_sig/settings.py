@@ -1,4 +1,4 @@
-"""Configuración central del MVP de diagnóstico de SIG (ISO 9001/14001/45001).
+"""Configuración central del sistema demostrativo de diagnóstico de SIG (ISO 9001/14001/45001).
 
 Todos los valores pueden sobreescribirse con variables de entorno o con un
 archivo `.env` en la raíz del proyecto (formato KEY=VALUE).
@@ -141,46 +141,30 @@ PATHS = Paths()
 
 
 # --------------------------------------------------------------------------- #
-# Corpus de evidencias por defecto (CIL ONG)
+# Corpus de evidencias por defecto (Industrias Poliméricas Miranda, C.A. - IPM)
 # --------------------------------------------------------------------------- #
-_TESIS_ROOT = Path(_env("TESIS_ROOT", r"C:\Users\josey\OneDrive\Desktop\Tesis"))
-
-CORPUS_EVIDENCIAS_DEFAULT = _env(
-    "CORPUS_EVIDENCIAS",
-    str(
-        _TESIS_ROOT
-        / "material de estudio"
-        / "material de estudio_"
-        / "Documentos para implementación, auditoría y gerencia del SGI"
-    ),
+_CORPUS_IPM_DEFAULT = Path(
+    r"C:\Users\josey\OneDrive\Desktop\agente tesis\creaciones de antigravity\corpus_piloto_30"
 )
 
-CORPUS_EVIDENCIAS_ALTERNATIVOS = [
-    str(_TESIS_ROOT / "Evidencias" / "ejemplo" / "modificadas pdf"),
-    str(_TESIS_ROOT / "Evidencias" / "ejemplo" / "modificadas word"),
+CORPUS_EVIDENCIAS_DEFAULT = _env("CORPUS_EVIDENCIAS", str(_CORPUS_IPM_DEFAULT))
+
+CORPUS_EVIDENCIAS_ALTERNATIVOS: list[str] = [
+    str(PROJECT_ROOT.parent.parent / "agente tesis" / "creaciones de antigravity" / "corpus_piloto_30"),
 ]
 
 
 def resolver_corpus() -> Path:
-    """Devuelve el primer corpus de evidencias que exista en disco.
+    """Devuelve el primer corpus piloto IPM que exista en disco.
 
-    Prioridad: variable de entorno -> ruta por defecto -> alternativas ->
-    búsqueda automática bajo la raíz de la tesis.
+    Prioridad: variable de entorno -> ruta por defecto de IPM -> rutas
+    alternativas configuradas.
     """
     candidatos = [Path(CORPUS_EVIDENCIAS_DEFAULT)]
     candidatos += [Path(p) for p in CORPUS_EVIDENCIAS_ALTERNATIVOS]
     for c in candidatos:
         if c.is_dir():
             return c
-
-    # Búsqueda automática: cualquier carpeta "Documentos para implementación..."
-    for base in (_TESIS_ROOT, _TESIS_ROOT / "material de estudio"):
-        if not base.is_dir():
-            continue
-        for dirpath, dirnames, _ in os.walk(base):
-            for d in dirnames:
-                if d.lower().startswith("documentos para implementaci"):
-                    return Path(dirpath) / d
     return candidatos[0]
 
 
@@ -208,6 +192,8 @@ class ModelSpec:
 MODELS = ModelSpec()
 
 LLM_PROVIDER = _env("LLM_PROVIDER", "ollama")
+GEMINI_API_KEY = _env("GEMINI_API_KEY", "")
+GEMINI_MODEL = _env("GEMINI_MODEL", "gemini-3.5-flash-lite")
 OPENAI_API_KEY = _env("OPENAI_API_KEY", "")
 OPENAI_MODEL = _env("OPENAI_MODEL", "gpt-4o-mini")
 ANTHROPIC_API_KEY = _env("ANTHROPIC_API_KEY", "")
@@ -228,6 +214,8 @@ class IngestSpec:
     header_footer_ratio: float = _env_float("HEADER_FOOTER_RATIO", 0.35)
     # Longitud mínima del encabezado de un requisito ISO para considerarlo válido.
     requisito_min_chars: int = _env_int("REQUISITO_MIN_CHARS", 60)
+    # Motor de extracción por defecto: nativo (pypdf/docx/openpyxl) | auto | docling.
+    extractor_engine: str = _env("EXTRACTOR_ENGINE", "nativo")
 
 
 INGEST = IngestSpec()

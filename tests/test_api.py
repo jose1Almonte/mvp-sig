@@ -73,7 +73,11 @@ class TestEndpointsBasicos:
     def test_openapi_es_valido(self, cliente):
         r = cliente.get("/openapi.json")
         assert r.status_code == 200
-        assert "paths" in r.json()
+        spec = r.json()
+        assert "paths" in spec
+        assert "MVP" not in app.title
+        assert "UNT" not in app.title
+        assert "motor_extraccion" in spec["components"]["schemas"]["IngestaRequest"]["properties"]
 
 
 class TestVectorStore:
@@ -246,7 +250,7 @@ class TestContratoEsquemaAPI:
             generado="2026-10-21T00:00:00",
             proveedor="ollama",
             modelo="llama3.1:8b",
-            organizacion="METUNIMET",
+            organizacion="Industrias Poliméricas Miranda, C.A. (IPM)",
             resultados=[self._resultado_completo()],
             resumen_ejecutivo="Resumen.",
             advertencias=[],

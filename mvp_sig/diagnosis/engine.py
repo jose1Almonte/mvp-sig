@@ -1,4 +1,4 @@
-"""Motor de diagnóstico: el corazón del MVP.
+"""Motor de diagnóstico: núcleo del sistema demostrativo.
 
 Para cada requisito normativo:
     recuperar -> generar (LLM) -> verificar trazabilidad -> consolidar.

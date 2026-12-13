@@ -1,4 +1,4 @@
-"""Interfaz de línea de comandos del MVP.
+"""Interfaz de línea de comandos del sistema demostrativo.
 
     python run.py estado
     python run.py ingesta --limite 20
@@ -322,7 +322,7 @@ def cmd_n8n(args) -> None:
         for n in validacion["nodos"]:
             print(f"      · {n}")
     else:
-        print(f"  Estado del flujo       : INVÁLIDO — {validacion['detalle']}")
+        print(f"  Estado del flujo       : INVÁLIDO: {validacion['detalle']}")
 
     webhook = PIPELINE.n8n_webhook
     if webhook:
@@ -330,10 +330,10 @@ def cmd_n8n(args) -> None:
     else:
         print("  Webhook configurado    : no (define N8N_WEBHOOK en .env)")
     print(
-        "\n  Importación: en n8n, «Workflows → Import from File» y selecciona\n"
-        "  workflows/diagnostico_sig_n8n.json. El flujo llama a la API del MVP\n"
-        "  (POST http://127.0.0.1:8000/diagnostico); ajusta la URL si el API\n"
-        "  se levanta en otro puerto."
+        "\n  Importación: en n8n, \"Workflows -> Import from File\" y selecciona\n"
+        "  workflows/diagnostico_sig_n8n.json. El flujo llama a la API del\n"
+        "  sistema demostrativo (POST http://127.0.0.1:8000/diagnostico); ajusta\n"
+        "  la URL si el servicio se levanta en otro puerto."
     )
 
 
@@ -360,7 +360,7 @@ def cmd_ui(args) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="run.py",
-        description="MVP de diagnóstico inteligente de Sistemas Integrados de Gestión",
+        description="Sistema demostrativo de diagnóstico inteligente de Sistemas Integrados de Gestión",
     )
     sub = parser.add_subparsers(dest="comando", required=True)
 
@@ -379,7 +379,7 @@ def main() -> None:
     p.add_argument("--ambitos", nargs="*", default=None)
     p.add_argument("--limite", type=int, default=10)
     p.add_argument("--top-k", type=int, default=5)
-    p.add_argument("--organizacion", default="Organización evaluada")
+    p.add_argument("--organizacion", default="Industrias Poliméricas Miranda, C.A. (IPM)")
     p.add_argument("--sin-resumen", action="store_true")
     p.add_argument("--proveedor", default=None)
     p.add_argument("--modelo", default=None)

@@ -395,7 +395,7 @@ class OpenRouterProvider(LLMProvider):
                 "Authorization": f"Bearer {self.api_key}",
                 "Content-Type": "application/json",
                 "HTTP-Referer": "http://localhost",
-                "X-Title": "MVP SIG ISO",
+                "X-Title": "Sistema Demostrativo SIG ISO",
             },
             timeout=self.timeout,
         )
@@ -420,10 +420,113 @@ class OpenRouterProvider(LLMProvider):
 
 
 # --------------------------------------------------------------------------- #
+# Google Gemini (API oficial generativelanguage.googleapis.com)
+# --------------------------------------------------------------------------- #
+class GeminiProvider(LLMProvider):
+    """API oficial de Google Gemini (sin restricción regional en Venezuela)."""
+
+    nombre = "gemini"
+
+    PRECIOS_MODELO: dict[str, tuple[float, float]] = {
+        "gemini-3.5-flash-lite": (0.30, 2.50),
+        "gemini-3.5-flash": (0.30, 2.50),
+        "gemini-2.5-flash-lite": (0.10, 0.40),
+        "gemini-2.5-flash": (0.30, 2.50),
+    }
+    PRECIO_ENTRADA = 0.30
+    PRECIO_SALIDA = 2.50
+
+    def __init__(
+        self,
+        modelo: str | None = None,
+        api_key: str | None = None,
+        temperatura: float = 0.0,
+        max_tokens: int = 1200,
+        base_url: str = "https://generativelanguage.googleapis.com/v1beta",
+        timeout: int = 180,
+        reintentos: int | None = None,
+    ) -> None:
+        from mvp_sig.settings import GEMINI_API_KEY, GEMINI_MODEL, MODELS
+
+        super().__init__(modelo or GEMINI_MODEL, temperatura, max_tokens)
+        self.api_key = (
+            api_key
+            if api_key is not None
+            else (os.environ.get("GEMINI_API_KEY", "") or GEMINI_API_KEY)
+        )
+        self.base_url = base_url.rstrip("/")
+        self.timeout = timeout
+        self.reintentos = reintentos if reintentos is not None else MODELS.http_retries
+        self._sesion = crear_sesion(
+            self.base_url,
+            timeout_conexion=10,
+            timeout_lectura=self.timeout,
+            reintentos=self.reintentos,
+        )
+
+    def _chat(self, sistema: str, usuario: str, json_modo: bool) -> LLMResponse:
+        gen_cfg: dict = {
+            "temperature": self.temperatura,
+            "maxOutputTokens": self.max_tokens,
+        }
+        if json_modo:
+            gen_cfg["responseMimeType"] = "application/json"
+
+        payload: dict = {
+            "system_instruction": {"parts": [{"text": sistema}]},
+            "contents": [{"role": "user", "parts": [{"text": usuario}]}],
+            "generationConfig": gen_cfg,
+        }
+
+        inicio = time.perf_counter()
+        r = pedir(
+            self._sesion,
+            "POST",
+            f"/models/{self.modelo}:generateContent",
+            json=payload,
+            headers={
+                "x-goog-api-key": self.api_key,
+                "Content-Type": "application/json",
+            },
+        )
+        datos = r.json()
+        latencia = time.perf_counter() - inicio
+
+        candidatos = datos.get("candidates") or []
+        partes = ((candidatos[0].get("content") or {}).get("parts") or []) if candidatos else []
+        texto = "".join(
+            p.get("text", "")
+            for p in partes
+            if isinstance(p, dict) and not p.get("thought")
+        )
+        uso = datos.get("usageMetadata") or {}
+        t_in = int(uso.get("promptTokenCount") or 0)
+        t_out = int(uso.get("candidatesTokenCount") or 0)
+        t_thought = int(uso.get("thoughtsTokenCount") or 0)
+        p_in, p_out = self.PRECIOS_MODELO.get(
+            self.modelo, (self.PRECIO_ENTRADA, self.PRECIO_SALIDA)
+        )
+        return LLMResponse(
+            texto=texto,
+            modelo=self.modelo,
+            proveedor=self.nombre,
+            latencia_s=latencia,
+            tokens_entrada=t_in,
+            tokens_salida=t_out,
+            costo_usd=(t_in * p_in + (t_out + t_thought) * p_out) / 1_000_000,
+            crudo=datos,
+        )
+
+    def disponible(self) -> bool:
+        return bool(self.api_key)
+
+
+# --------------------------------------------------------------------------- #
 # Fábrica
 # --------------------------------------------------------------------------- #
 PROVEEDORES = {
     "ollama": OllamaProvider,
+    "gemini": GeminiProvider,
     "openai": OpenAIProvider,
     "anthropic": AnthropicProvider,
     "openrouter": OpenRouterProvider,

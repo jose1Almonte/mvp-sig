@@ -22,11 +22,19 @@ class EmbeddingProvider:
         raise NotImplementedError
 
 
+EMBEDDING_MODELS: dict[str, dict] = {
+    "mxbai-embed-large": {"dim": 1024, "contexto": 512, "rol": "base"},
+    "nomic-embed-text": {"dim": 768, "contexto": 8192, "rol": "ligero"},
+    "bge-m3": {"dim": 1024, "contexto": 8192, "rol": "multilingue_espanol"},
+    "hash-fallback": {"dim": 256, "contexto": 0, "rol": "respaldo_determinista"},
+}
+
+
 class OllamaEmbeddings(EmbeddingProvider):
     """Embeddings servidos por Ollama (mxbai-embed-large por defecto).
 
     Se usa la API HTTP nativa de Ollama en lugar del SDK de langchain para
-    controlar el lote y evitar dependencias extra en el MVP.
+    controlar el lote y evitar dependencias extra en el sistema demostrativo.
     """
 
     nombre = "ollama"
@@ -43,7 +51,9 @@ class OllamaEmbeddings(EmbeddingProvider):
     ) -> None:
         self.modelo = modelo or MODELS.embedding_model
         self.url = (url or MODELS.ollama_url).rstrip("/")
-        self.dim = dim or MODELS.embedding_dim
+        base_modelo = self.modelo.split(":")[0]
+        dim_catalogo = EMBEDDING_MODELS.get(base_modelo, {}).get("dim")
+        self.dim = dim or (dim_catalogo if modelo and dim_catalogo else MODELS.embedding_dim)
         self.batch_size = batch_size
         self.timeout = timeout
         self.timeout_conexion = timeout_conexion

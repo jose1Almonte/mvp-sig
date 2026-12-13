@@ -35,7 +35,7 @@ def colapsar_espacios(text: str) -> str:
 
 def limpiar_pies_de_pagina(text: str) -> str:
     """Elimina números de página sueltos y guiones típicos de PDF."""
-    text = re.sub(r"(?m)^\s*[-–—]?\s*\d{1,3}\s*[-–—]?\s*$", "", text)
+    text = re.sub(r"(?m)^\s*[-\u2013\u2014]?\s*\d{1,3}\s*[-\u2013\u2014]?\s*$", "", text)
     text = re.sub(r"\(\)\s*\d+\s*//", "", text)
     text = re.sub(r"\(\)\s*//\s*\d+", "", text)
     return text
@@ -46,8 +46,8 @@ def limpiar_pies_de_pagina(text: str) -> str:
 # --------------------------------------------------------------------------- #
 RUIDO_ISO: list[str] = [
     # Número de página al pie de las páginas pares (p. ej. "- 13 -").
-    r"(?m)^\s*[-–—]\s*\d{1,3}\s*[-–—]\s*$",
-    r"(?m)^\s*[-–—]\s*\d{1,3}\s*[-–—]\s+",
+    r"(?m)^\s*[-\u2013\u2014]\s*\d{1,3}\s*[-\u2013\u2014]\s*$",
+    r"(?m)^\s*[-\u2013\u2014]\s*\d{1,3}\s*[-\u2013\u2014]\s+",
     r"Traducci[oó]n oficial",
     r"Official translation",
     r"Traduction officielle",
@@ -158,9 +158,9 @@ _RE_MODAL_RECOMENDACION = re.compile(
 _RE_BLOQUE_INFORMATIVO = re.compile(
     r"^(?:NOTA(?:\s*\d+)?|Ejemplos?|EJEMPLO)\b[:.\s-]*", re.IGNORECASE
 )
-# Continuación de una enumeración ("a)", "b)", "-", "–", "•").
+# Continuación de una enumeración ("a)", "b)", "-", "*").
 _RE_CONTINUACION = re.compile(
-    r"^\s*(?:[-–—•]|\((?:[a-z]|[ivx]+)\)|[a-z]\)|[ivx]+\))\s+", re.IGNORECASE
+    r"^\s*(?:[-\u2013\u2014\u2022]|\((?:[a-z]|[ivx]+)\)|[a-z]\)|[ivx]+\))\s+", re.IGNORECASE
 )
 
 

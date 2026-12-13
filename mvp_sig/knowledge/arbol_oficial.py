@@ -1,6 +1,6 @@
 """Árbol canónico de cláusulas y conformidad de la atribución.
 
-La coherencia interna (comprobaciones A-E de `coherencia.py`) demuestra que el
+La coherencia interna (comprobaciones A-E de `coherencia.py`) acredita que el
 pre-procesamiento es *consistente consigo mismo*.  Este módulo añade la
 comprobación **F**: que la atribución coincida con la **estructura oficial**
 de cada norma.
@@ -67,7 +67,7 @@ def cargar_arbol(norma: str) -> dict[str, str]:
     """Devuelve {clausula: titulo oficial} para la norma indicada.
 
     Devuelve un diccionario vacío si el archivo no está disponible: la
-    comprobación se omite en lugar de fallar, para que el MVP pueda ejecutarse
+    comprobación se omite en lugar de fallar, para que el sistema demostrativo pueda ejecutarse
     sin los PDF oficiales.
     """
     if not RUTA_ARBOL.exists():

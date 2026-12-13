@@ -28,10 +28,12 @@ MODELOS_PROPUESTOS = [
     ("ollama", "gpt-oss:120b-cloud"),
     ("ollama", "deepseek-v3"),
     ("ollama", "mistral-large"),
+    ("gemini", "gemini-3.5-flash-lite"),
+    ("gemini", "gemini-2.5-flash"),
     ("openai", "gpt-4o-mini"),
     ("openai", "gpt-4o"),
     ("anthropic", "claude-3-5-sonnet-latest"),
-    ("anthropic", "claude-3-5-opus-latest"),
+    ("anthropic", "claude-3-opus-20240229"),
 ]
 
 
@@ -84,9 +86,12 @@ def motivo_no_disponible(proveedor: str, modelo: str) -> str:
     ausente y proveedor caído) para que el informe no presente como un
     fallo del sistema lo que es una limitación del entorno.
     """
-    from mvp_sig.settings import ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY
+    import os
+
+    from mvp_sig.settings import ANTHROPIC_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY
 
     claves = {
+        "gemini": os.environ.get("GEMINI_API_KEY", "") or GEMINI_API_KEY,
         "openai": OPENAI_API_KEY,
         "anthropic": ANTHROPIC_API_KEY,
         "openrouter": OPENROUTER_API_KEY,
@@ -261,9 +266,9 @@ def exportar_costo_efectividad(
     corridas: list[CorridaBenchmark],
     ruta: str | Path,
     *,
-    requisitos_totales: int = 154,
+    requisitos_totales: int = 1000,
 ) -> Path:
-    """Escribe el informe de costo-efectividad (pregunta de investigación nº 4).
+    """Escribe el informe de costo-efectividad (pregunta de investigación n.º 4).
 
     Incluye tanto los modelos ejecutados (medición) como los que no pudieron
     ejecutarse en este entorno (coste estimado con el mismo consumo de tokens).

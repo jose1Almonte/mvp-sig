@@ -6,21 +6,26 @@ referencia es la base de la trazabilidad requisito-evidencia.
 """
 from __future__ import annotations
 
-import io
+import importlib.util
+import os
+import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from mvp_sig.utils.text import colapsar_espacios
 
-# Logging para ver qué extractor se usa
+# Logging opcional (solo cuando DEBUG_EXTRACTOR=1)
 _LOG_DIR = Path(__file__).resolve().parents[2] / "logs"
-_LOG_DIR.mkdir(parents=True, exist_ok=True)
 _LOG_FILE = _LOG_DIR / "extractor_debug.log"
+_RE_DECORATIVO = re.compile(r"^[\-\=\+_.\|\s]+$")
 
 
 def _log_extractor(msg: str) -> None:
+    if os.environ.get("DEBUG_EXTRACTOR") != "1":
+        return
     try:
+        _LOG_DIR.mkdir(parents=True, exist_ok=True)
         with open(_LOG_FILE, "a", encoding="utf-8") as f:
             f.write(f"{msg}\n")
     except Exception:
@@ -30,21 +35,24 @@ def _log_extractor(msg: str) -> None:
         sys.stderr.flush()
     except Exception:
         pass
-    print(msg, flush=True)
 
 
-# Docling integration (optional)
-try:
-    from docling.document_converter import DocumentConverter
+_DOCLING_CONVERTER = None
 
-    _DOCLING_AVAILABLE = True
-    try:
+
+def _docling_disponible() -> bool:
+    """Comprueba sin importar paquetes pesados si Docling está instalado."""
+    return importlib.util.find_spec("docling") is not None
+
+
+def _obtener_docling_converter():
+    """Inicializa DocumentConverter bajo demanda (carga perezosa)."""
+    global _DOCLING_CONVERTER
+    if _DOCLING_CONVERTER is None:
+        from docling.document_converter import DocumentConverter
+
         _DOCLING_CONVERTER = DocumentConverter()
-    except Exception:
-        _DOCLING_CONVERTER = None
-except Exception:
-    _DOCLING_AVAILABLE = False
-    _DOCLING_CONVERTER = None
+    return _DOCLING_CONVERTER
 
 
 @dataclass
@@ -128,7 +136,7 @@ def _docx_bloques_en_orden(doc) -> list[Bloque]:
             estilo = (parrafo.style.name or "").lower() if parrafo.style else ""
             if not texto:
                 continue
-            if "t" in estilo and estilo.startswith("t") and "título" in estilo or estilo in {"title", "subtitle"}:
+            if "título" in estilo or "titulo" in estilo or estilo in {"title", "subtitle"}:
                 seccion_actual = texto
             elif estilo.startswith("heading") or estilo.startswith("encabezado"):
                 seccion_actual = texto
@@ -138,9 +146,16 @@ def _docx_bloques_en_orden(doc) -> list[Bloque]:
             n_tablas += 1
             filas = []
             for fila in tabla.rows:
-                celdas = [c.text.strip().replace("\n", " ") for c in fila.cells]
-                if any(celdas):
-                    filas.append(" | ".join(celdas))
+                celdas_limpias: list[str] = []
+                for c in fila.cells:
+                    val = colapsar_espacios(c.text.replace("\n", " ")).strip()
+                    if not val or _RE_DECORATIVO.match(val):
+                        continue
+                    # Evita duplicar texto de celdas combinadas horizontalmente en DOCX.
+                    if not celdas_limpias or val != celdas_limpias[-1]:
+                        celdas_limpias.append(val)
+                if celdas_limpias:
+                    filas.append(" | ".join(celdas_limpias))
             if filas:
                 bloques.append(
                     Bloque(
@@ -186,10 +201,16 @@ def extraer_xlsx(ruta: Path) -> DocumentoExtraido:
                     n_fila = 0
                     for fila in hoja.iter_rows(values_only=True):
                         n_fila += 1
-                        celdas = ["" if v is None else str(v).strip() for v in fila]
-                        if not any(celdas):
+                        celdas = [
+                            ""
+                            if v is None
+                            else colapsar_espacios(str(v).replace("\n", " ")).strip()
+                            for v in fila
+                        ]
+                        celdas = [c for c in celdas if c and not _RE_DECORATIVO.match(c)]
+                        if not celdas:
                             continue
-                        texto = " | ".join(c for c in celdas if c)
+                        texto = " | ".join(celdas)
                         if texto:
                             filas.append(f"[f{n_fila}] {texto}")
                     if filas:
@@ -249,10 +270,13 @@ def extraer_xls(ruta: Path) -> DocumentoExtraido:
                         elif valor is None:
                             celdas.append("")
                         else:
-                            celdas.append(str(valor).strip())
-                    if not any(celdas):
+                            celdas.append(colapsar_espacios(str(valor).replace("\n", " ")).strip())
+                    celdas_filtradas = [
+                        c for c in celdas if c and not _RE_DECORATIVO.match(c)
+                    ]
+                    if not celdas_filtradas:
                         continue
-                    texto = " | ".join(c for c in celdas if c)
+                    texto = " | ".join(celdas_filtradas)
                     if texto:
                         filas.append(f"[f{n_fila}] {texto}")
                 if filas:
@@ -338,34 +362,87 @@ def _clase_ole(ruta: Path) -> str:
     return "desconocido"
 
 
+def _bloques_desde_markdown(texto: str) -> list[Bloque]:
+    """Convierte la salida Markdown de Docling en bloques con sección y tabla."""
+    bloques: list[Bloque] = []
+    seccion_actual: str | None = None
+    buffer_tabla: list[str] = []
+    n_tablas = 0
+
+    def vaciar_tabla() -> None:
+        nonlocal n_tablas
+        if buffer_tabla:
+            n_tablas += 1
+            bloques.append(
+                Bloque(
+                    texto="\n".join(buffer_tabla),
+                    seccion=seccion_actual,
+                    tabla=f"tabla_{n_tablas}",
+                )
+            )
+            buffer_tabla.clear()
+
+    for linea in texto.splitlines():
+        s = linea.strip()
+        if not s:
+            vaciar_tabla()
+            continue
+        if s.startswith("#"):
+            vaciar_tabla()
+            titulo = s.lstrip("#").strip()
+            if titulo:
+                seccion_actual = titulo
+                bloques.append(Bloque(texto=titulo, seccion=seccion_actual))
+            continue
+        if "|" in s:
+            if _RE_DECORATIVO.match(s):
+                continue
+            celdas = [c.strip() for c in s.strip("|").split("|")]
+            celdas = [c for c in celdas if c and not _RE_DECORATIVO.match(c)]
+            if celdas:
+                buffer_tabla.append(" | ".join(celdas))
+            continue
+        vaciar_tabla()
+        bloques.append(Bloque(texto=colapsar_espacios(s), seccion=seccion_actual))
+
+    vaciar_tabla()
+    return bloques
+
+
 def extract_documento_docling(ruta: Path) -> DocumentoExtraido:
-    if not _DOCLING_AVAILABLE or _DOCLING_CONVERTER is None:
-        raise RuntimeError("Docling no disponible")
+    """Extrae un documento mediante el motor opcional Docling."""
+    ext = ruta.suffix.lower()
+    doc_out = DocumentoExtraido(ruta=ruta, nombre=ruta.name, tipo=ext.lstrip("."))
+    if not _docling_disponible():
+        doc_out.error = "Docling no está instalado en este entorno."
+        return doc_out
     try:
-        result = _DOCLING_CONVERTER.convert(str(ruta))
+        converter = _obtener_docling_converter()
+        result = converter.convert(str(ruta))
         doc = result.document
-        # Try to export as markdown/text
         try:
             texto = doc.export_to_markdown()
-        except Exception:
+        except Exception:  # noqa: BLE001
             try:
                 texto = doc.export_to_text()
-            except Exception:
+            except Exception:  # noqa: BLE001
                 texto = ""
         if not texto or not texto.strip():
-            return DocumentoExtraido(ok=False, tipo=_tipo(ruta), texto="", paginas=0, error="Docling: sin contenido extraído")
-        # Try to get page count
-        paginas = 0
-        try:
-            paginas = len(doc.pages) if hasattr(doc, "pages") else 0
-        except Exception:
-            paginas = 0
-        return DocumentoExtraido(ok=True, tipo=_tipo(ruta), texto=texto, paginas=paginas, error=None)
-    except Exception as exc:
-        return DocumentoExtraido(ok=False, tipo=_tipo(ruta), texto="", paginas=0, error=f"Docling error: {exc}")
+            doc_out.error = "Docling: sin contenido extraído"
+            return doc_out
+        doc_out.paginas = len(doc.pages) if hasattr(doc, "pages") else 0
+        doc_out.bloques = _bloques_desde_markdown(texto)
+        if not doc_out.bloques:
+            doc_out.bloques = [Bloque(texto=colapsar_espacios(texto))]
+        return doc_out
+    except Exception as exc:  # noqa: BLE001
+        doc_out.error = f"Docling error: {exc}"
+        return doc_out
 
 
 def extract_documento(ruta: Path, motor: str | None = None) -> DocumentoExtraido:
+    from mvp_sig.settings import INGEST
+
     ext = ruta.suffix.lower()
     fn = EXTRACTORES.get(ext)
     if fn is None:
@@ -376,6 +453,18 @@ def extract_documento(ruta: Path, motor: str | None = None) -> DocumentoExtraido
             bloques=[],
             error=f"Formato no soportado: {ext}",
         )
+
+    motor_eff = (motor or INGEST.extractor_engine or "nativo").strip().lower()
+    _log_extractor(f"extract_documento: {ruta.name} motor={motor_eff}")
+
+    if motor_eff == "docling":
+        return extract_documento_docling(ruta)
+
+    if motor_eff == "auto" and ext == ".pdf" and _docling_disponible():
+        doc_docling = extract_documento_docling(ruta)
+        if doc_docling.ok:
+            return doc_docling
+
     doc = fn(ruta)
     # Si la extensión no corresponde al formato real, el error debe decirlo.
     if doc.error and sniff_mime(ruta) == "ole":

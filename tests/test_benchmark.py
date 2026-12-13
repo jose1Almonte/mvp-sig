@@ -57,7 +57,9 @@ class TestCorridaBenchmark:
     def test_modelos_propuestos_incluye_local_y_nube(self):
         proveedores = {p for p, _ in MODELOS_PROPUESTOS}
         assert "ollama" in proveedores
-        assert len(MODELOS_PROPUESTOS) >= 4
+        assert "gemini" in proveedores
+        assert ("gemini", "gemini-3.5-flash-lite") in MODELOS_PROPUESTOS
+        assert len(MODELOS_PROPUESTOS) == 11
 
 
 class TestExportaciones:

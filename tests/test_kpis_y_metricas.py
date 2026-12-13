@@ -23,6 +23,21 @@ class TestCatalogoKpis:
     def test_catalogo_no_vacio(self):
         assert len(CATALOGO_CURADO) >= 15
 
+    def test_catalogo_tiene_29_kpis_ipm_y_gobernanza(self):
+        assert len(CATALOGO_CURADO) == 29
+        ids = {k["id"] for k in CATALOGO_CURADO}
+        assert {"OBJ-Q01", "OBJ-A01", "OBJ-S01", "SIG-G01", "SIG-G04"} <= ids
+
+    def test_kpis_sst_alineados_a_9_1_1_y_base_millon(self):
+        por_id = {k["id"]: k for k in CATALOGO_CURADO}
+        assert "9.1.1" in por_id["OBJ-S01"]["clausula_fuente"]
+        assert "1.000.000" in por_id["OBJ-S01"]["formula"]
+        assert "DOC-REG-08" not in por_id["OBJ-S02"]["descripcion"]
+        for k in CATALOGO_CURADO:
+            if k["id"].startswith("OBJ-S"):
+                assert "9.1.2" not in k["clausula_fuente"], f"{k['id']} no debe usar 9.1.2"
+                assert "9.1.1" in k["clausula_fuente"]
+
     def test_cada_kpi_tiene_los_campos_obligatorios(self):
         for k in CATALOGO_CURADO:
             for campo in ("id", "nombre", "ambito", "norma", "clausula_fuente", "formula"):

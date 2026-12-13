@@ -77,6 +77,16 @@ class TestExtractores:
         # La hoja se conserva como referencia de ubicación.
         assert doc.bloques[0].seccion == "Hoja1"
 
+    def test_motor_docling_simulado_y_error_si_falta(self, monkeypatch, tmp_path):
+        from mvp_sig.ingestion import extractors
+
+        ruta = tmp_path / "doc.pdf"
+        ruta.write_bytes(b"%PDF-1.7\n")
+        monkeypatch.setattr(extractors, "_docling_disponible", lambda: False)
+        doc = extract_documento(ruta, motor="docling")
+        assert not doc.ok
+        assert "no está instalado" in (doc.error or "")
+
     def test_docx_vacio_es_error_usable(self, tmp_path):
         docx = pytest.importorskip("docx")
         ruta = tmp_path / "vacio.docx"
@@ -225,10 +235,23 @@ class TestDiagnosticoOle:
 class TestClasificacion:
     def test_detecta_ambito_por_nombre(self):
         ambitos, principal = clasificar_ambitos(
-            "Identificación de Peligros, Evaluación y Valoración de Riesgos_CIL ONG.docx", ""
+            "Identificación de Peligros y Riesgos SST.docx", ""
         )
         assert principal in {"seguridad", "integral"}
         assert "seguridad" in ambitos
+
+    def test_detecta_ambito_por_referencia_normativa_ipm(self):
+        ambitos, principal = clasificar_ambitos(
+            "DOC-DIR-04.xlsx",
+            "Organización / Planta | IPM\nReferencia Normativa Aplicable | ISO 45001 (6.1.2)",
+        )
+        assert principal == "seguridad"
+        assert "seguridad" in ambitos
+
+    def test_inferir_tipo_documento_por_codigo_ipm_y_contenido(self):
+        assert inferir_tipo_documento("DOC-DIR-01.docx", "1. Objeto del Manual de Calidad") == "manual"
+        assert inferir_tipo_documento("DOC-PROC-03.pdf", "") == "procedimiento"
+        assert inferir_tipo_documento("DOC-REG-08.pdf", "1. Alcance del Registro de Capacitación SST") == "lista"
 
     def test_detecta_ambito_por_contenido(self):
         ambitos, principal = clasificar_ambitos(

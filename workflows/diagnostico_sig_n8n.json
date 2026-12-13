@@ -1,5 +1,5 @@
 {
-  "name": "Diagnóstico SIG — ISO 9001/14001/45001",
+  "name": "Diagnóstico SIG: ISO 9001, 14001 y 45001",
   "nodes": [
     {
       "parameters": {
@@ -22,7 +22,7 @@
         "url": "http://127.0.0.1:8000/diagnostico",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ organizacion: $json.body.organizacion ?? 'Organización evaluada', normas: $json.body.normas ?? null, limite: $json.body.limite ?? null, contexto_extra: $json.body.contexto_extra ?? '' }) }}",
+        "jsonBody": "={{ JSON.stringify({ organizacion: $json.body.organizacion ?? 'Industrias Poliméricas Miranda, C.A. (IPM)', normas: $json.body.normas ?? null, limite: $json.body.limite ?? null, contexto_extra: $json.body.contexto_extra ?? '' }) }}",
         "options": {
           "timeout": 900000
         }
@@ -32,7 +32,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [-40, 300],
-      "notes": "Invoca el MVP: POST /diagnostico. El timeout se agota en 15 min porque la generación con LLM local es lenta."
+      "notes": "Invoca el sistema demostrativo: POST /diagnostico. El tiempo de espera es de 15 min para ejecuciones con LLM local."
     },
     {
       "parameters": {

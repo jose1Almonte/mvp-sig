@@ -1,22 +1,22 @@
 """Coste de referencia y análisis de costo-efectividad (objetivo 3.3.c).
 
-El anteproyecto formula la pregunta de investigación nº 4: *«¿Cuál es el
-modelo de lenguaje más costo-efectivo?»*.  Responderla exige tres cosas:
+El anteproyecto formula la pregunta de investigación n.º 4: "¿Cuál es el
+modelo de lenguaje más costo-efectivo?". Responderla exige tres cosas:
 
 1. **medir** la calidad y el consumo de tokens de cada modelo sobre el mismo
    conjunto de requisitos (lo hace `benchmark.py`);
 2. **conocer** el precio de cada modelo (lo que aporta este módulo);
-3. **extrapolar** el coste a un diagnóstico completo, porque el coste por
-   requisito es lo que decide si el sistema es viable en producción.
+3. **extrapolar** el coste a un diagnóstico completo por cada 1.000 requisitos,
+   porque el coste por requisito decide si el sistema es viable en operación.
 
 Los modelos abiertos ejecutados en local no tienen precio de API: su coste es
-el del equipo (electricidad y amortización).  Los comerciales sí, y su precio
-se aplica sobre los tokens realmente medidos.
+el del equipo (electricidad y amortización). Los comerciales aplican su tarifa
+oficial sobre los tokens realmente medidos.
 
 Los precios de la tabla son **valores de referencia publicados por cada
 proveedor**; el informe los declara como tales y no los presenta como una
-medición.  Un diagnóstico completo son los 154 requisitos normativos del
-catálogo vigente.
+medición. Se incluye además la clasificación de disponibilidad regional en
+Venezuela (Fase 3.3).
 """
 from __future__ import annotations
 
@@ -34,11 +34,12 @@ class ModeloReferencia:
     clave: str
     nombre: str
     familia: str  # "abierta" | "comercial"
-    proveedor: str  # vía de ejecución en el MVP
+    proveedor: str  # vía de ejecución en el sistema demostrativo
     modelo: str
     precio_entrada: float  # USD por 1M de tokens de entrada
     precio_salida: float  # USD por 1M de tokens de salida
     disponible_local: bool = False
+    disponibilidad_ve: str = "disponible"
     nota: str = ""
 
     @property
@@ -51,20 +52,8 @@ class ModeloReferencia:
         return self.precio_entrada + self.precio_salida
 
 
-# Los siete modelos que nombra el anteproyecto (fase 3.3.c) más los dos
-# modelos abiertos que sí están declarados en el MVP.
+# Catálogo de modelos de referencia (11 modelos base de Fase 3.3 + reemplazo operativo 3.5).
 MODELOS: tuple[ModeloReferencia, ...] = (
-    ModeloReferencia(
-        clave="llama3.2",
-        nombre="Llama 3.2",
-        familia="abierta",
-        proveedor="ollama",
-        modelo="llama3.2",
-        precio_entrada=0.0,
-        precio_salida=0.0,
-        disponible_local=True,
-        nota="Ejecutado en local; el coste es el del equipo, no de API.",
-    ),
     ModeloReferencia(
         clave="llama3.1:8b",
         nombre="Llama 3.1 8B",
@@ -74,7 +63,20 @@ MODELOS: tuple[ModeloReferencia, ...] = (
         precio_entrada=0.0,
         precio_salida=0.0,
         disponible_local=True,
-        nota="Ejecutado en local.",
+        disponibilidad_ve="disponible",
+        nota="Ejecutado en local sin costo de API.",
+    ),
+    ModeloReferencia(
+        clave="llama3.2",
+        nombre="Llama 3.2",
+        familia="abierta",
+        proveedor="ollama",
+        modelo="llama3.2",
+        precio_entrada=0.0,
+        precio_salida=0.0,
+        disponible_local=True,
+        disponibilidad_ve="disponible",
+        nota="Ejecutado en local; el coste es el del equipo, no de API.",
     ),
     ModeloReferencia(
         clave="gpt-oss-120b",
@@ -84,8 +86,9 @@ MODELOS: tuple[ModeloReferencia, ...] = (
         modelo="gpt-oss:120b-cloud",
         precio_entrada=0.0,
         precio_salida=0.0,
-        disponible_local=True,
-        nota="Pesado abierto (MoE) servido por Ollama en la nube sin coste.",
+        disponible_local=False,
+        disponibilidad_ve="sujeto_nube_ollama",
+        nota="Pesos abiertos (Apache 2.0) servido por Ollama Cloud; sujeto a disponibilidad regional.",
     ),
     ModeloReferencia(
         clave="deepseek-v3",
@@ -96,7 +99,8 @@ MODELOS: tuple[ModeloReferencia, ...] = (
         precio_entrada=0.27,
         precio_salida=1.10,
         disponible_local=False,
-        nota="671B parámetros: no cabe en el equipo de evaluación.",
+        disponibilidad_ve="referencia_teorica",
+        nota="671B parámetros: referencia teórica (requiere GPU dedicada o API paga).",
     ),
     ModeloReferencia(
         clave="mistral-large-2",
@@ -107,7 +111,44 @@ MODELOS: tuple[ModeloReferencia, ...] = (
         precio_entrada=2.00,
         precio_salida=6.00,
         disponible_local=False,
-        nota="123B parámetros: no cabe en el equipo de evaluación.",
+        disponibilidad_ve="referencia_teorica",
+        nota="123B parámetros: referencia teórica (requiere GPU dedicada o API paga).",
+    ),
+    ModeloReferencia(
+        clave="gemini-3.5-flash-lite",
+        nombre="Gemini 3.5 Flash-Lite",
+        familia="comercial",
+        proveedor="gemini",
+        modelo="gemini-3.5-flash-lite",
+        precio_entrada=0.30,
+        precio_salida=2.50,
+        disponible_local=False,
+        disponibilidad_ve="disponible",
+        nota="Reemplazo operativo oficial de Gemini 2.5 Flash-Lite en Google AI Studio; disponible en Venezuela con nivel gratuito.",
+    ),
+    ModeloReferencia(
+        clave="gemini-2.5-flash-lite",
+        nombre="Gemini 2.5 Flash-Lite",
+        familia="comercial",
+        proveedor="gemini",
+        modelo="gemini-2.5-flash-lite",
+        precio_entrada=0.10,
+        precio_salida=0.40,
+        disponible_local=False,
+        disponibilidad_ve="retirado_nuevas_cuentas",
+        nota="Referencia histórica Fase 3.3; retirada para cuentas nuevas por Google (reemplazada por Gemini 3.5 Flash-Lite).",
+    ),
+    ModeloReferencia(
+        clave="gemini-2.5-flash",
+        nombre="Gemini 2.5 Flash",
+        familia="comercial",
+        proveedor="gemini",
+        modelo="gemini-2.5-flash",
+        precio_entrada=0.30,
+        precio_salida=2.50,
+        disponible_local=False,
+        disponibilidad_ve="retirado_nuevas_cuentas",
+        nota="Referencia histórica Fase 3.3; retirada para cuentas nuevas por Google (reemplazada por Gemini 3.5 Flash-Lite).",
     ),
     ModeloReferencia(
         clave="gpt-4o-mini",
@@ -117,7 +158,8 @@ MODELOS: tuple[ModeloReferencia, ...] = (
         modelo="gpt-4o-mini",
         precio_entrada=0.15,
         precio_salida=0.60,
-        nota="Requiere OPENAI_API_KEY.",
+        disponibilidad_ve="restringido_ve",
+        nota="Referencia económica teórica; API comercial con restricción regional en Venezuela.",
     ),
     ModeloReferencia(
         clave="gpt-4o",
@@ -127,7 +169,8 @@ MODELOS: tuple[ModeloReferencia, ...] = (
         modelo="gpt-4o",
         precio_entrada=2.50,
         precio_salida=10.00,
-        nota="Requiere OPENAI_API_KEY.",
+        disponibilidad_ve="restringido_ve",
+        nota="Referencia económica teórica; API comercial con restricción regional en Venezuela.",
     ),
     ModeloReferencia(
         clave="claude-3-5-sonnet",
@@ -137,21 +180,23 @@ MODELOS: tuple[ModeloReferencia, ...] = (
         modelo="claude-3-5-sonnet-latest",
         precio_entrada=3.00,
         precio_salida=15.00,
-        nota="Requiere ANTHROPIC_API_KEY.",
+        disponibilidad_ve="restringido_ve",
+        nota="Referencia económica teórica; API comercial con restricción regional en Venezuela.",
     ),
     ModeloReferencia(
-        clave="claude-3-5-opus",
-        nombre="Claude 3.5 Opus",
+        clave="claude-3-opus",
+        nombre="Claude 3 Opus",
         familia="comercial",
         proveedor="anthropic",
-        modelo="claude-3-5-opus-latest",
+        modelo="claude-3-opus-20240229",
         precio_entrada=15.00,
         precio_salida=75.00,
-        nota="Requiere ANTHROPIC_API_KEY.",
+        disponibilidad_ve="restringido_ve",
+        nota="Referencia económica teórica; API comercial con restricción regional en Venezuela.",
     ),
 )
 
-# Los siete modelos citados en el anteproyecto, en su orden.
+# Los siete modelos base citados en el anteproyecto, en su orden.
 CLAVES_ANTEPROYECTO = (
     "llama3.2",
     "deepseek-v3",
@@ -159,7 +204,7 @@ CLAVES_ANTEPROYECTO = (
     "gpt-4o-mini",
     "gpt-4o",
     "claude-3-5-sonnet",
-    "claude-3-5-opus",
+    "claude-3-opus",
 )
 
 
@@ -267,7 +312,7 @@ class FilaCostoEfectividad:
 
 def filas_costo_efectividad(
     corridas: list,
-    requisitos_totales: int = 154,
+    requisitos_totales: int = 1000,
     *,
     tokens_referencia: tuple[float, float] | None = None,
     solo_anteproyecto: bool = False,
@@ -383,7 +428,7 @@ def _por_etiqueta(etiqueta: str) -> ModeloReferencia | None:
 
 def informe_markdown(
     filas: list[FilaCostoEfectividad],
-    requisitos_totales: int = 154,
+    requisitos_totales: int = 1000,
     *,
     tokens_referencia: tuple[float, float] | None = None,
 ) -> str:
@@ -403,7 +448,7 @@ def informe_markdown(
             "",
         ]
     lineas += [
-        "Las filas marcadas *ejecutado* son mediciones reales del MVP. Las marcadas "
+        "Las filas marcadas *ejecutado* son mediciones reales del sistema demostrativo. Las marcadas "
         "*no ejecutado* son **estimaciones**: se aplica el precio de referencia del "
         "modelo al mismo consumo de tokens medido en local, ya que el prompt es "
         "idéntico para todos los modelos.",
@@ -454,6 +499,6 @@ def informe_markdown(
             f"({barato.modelo}) y **{caro.coste_usd:.2f} USD** ({caro.modelo}), "
             f"con un máximo de {caro.coste_por_mil:.2f} USD por cada 1000 requisitos "
             f"diagnosticados. Sólo se justifican si el veredicto que producen es "
-            f"sustantivamente mejor: dato que este MVP deja medido y no supuesto."
+            f"sustantivamente mejor: dato que este sistema demostrativo deja medido y no supuesto."
         )
     return "\n".join(lineas)

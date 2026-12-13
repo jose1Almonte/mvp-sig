@@ -118,7 +118,7 @@ def exportar_html(informe: InformeDiagnostico, ruta: str | Path) -> Path:
                 f"<div class='ev'><span style='color:{color};font-weight:bold'>{marca}</span> "
                 f"<b>{esc(e.documento)}</b>"
                 + (f" (pág. {esc(e.pagina)})" if e.pagina else "")
-                + (f" — {esc(truncar(e.seccion, 60))}" if e.seccion else "")
+                + (f", sección: {esc(truncar(e.seccion, 60))}" if e.seccion else "")
                 + f"<blockquote>{esc(truncar(e.cita, 320))}</blockquote>"
                 + f"<small>Similitud {e.puntaje:.3f} · fragmento <code>{esc(truncar(e.fragmento_id, 70))}</code></small>"
                 "</div>"
@@ -162,7 +162,7 @@ def exportar_html(informe: InformeDiagnostico, ruta: str | Path) -> Path:
  .kpi{{background:#fff;border:1px solid #e0e0e0;border-radius:6px;padding:9px 14px;min-width:130px}}
  .kpi b{{display:block;font-size:20px}} .kpi span{{font-size:11px;color:#666}}
 </style></head><body>
-<h1>Diagnóstico de cumplimiento normativo — Sistema Integrado de Gestión</h1>
+<h1>Diagnóstico de cumplimiento normativo: Sistema Integrado de Gestión</h1>
 <div class="sub">
  Organizaci&oacute;n: {esc(informe.organizacion)} · Generado: {esc(informe.generado)} ·
  Motor: {esc(informe.proveedor)}/{esc(informe.modelo)}

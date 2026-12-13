@@ -8,9 +8,9 @@ mediante una plataforma de automatización (n8n o similar)"*.
 Este módulo materializa esa integración en los dos sentidos:
 
 * **n8n conduce el flujo**: el flujo exportable de `workflows/` recibe un
-  webhook, invoca la API del MVP (`POST /diagnostico`) y reparte el resultado
-  según el veredicto.  El MVP no necesita saber nada de n8n para eso.
-* **el MVP notifica a n8n**: al terminar una corrida, el orquestador puede
+  webhook, invoca la API del sistema demostrativo (`POST /diagnostico`) y reparte el resultado
+  según el veredicto.  El sistema demostrativo no necesita saber nada de n8n para eso.
+* **el sistema demostrativo notifica a n8n**: al terminar una corrida, el orquestador puede
   publicar el informe en el webhook configurado en ``N8N_WEBHOOK`` para
   encadenar pasos posteriores (correo, ticket, tablero, recálculo de KPI).
 

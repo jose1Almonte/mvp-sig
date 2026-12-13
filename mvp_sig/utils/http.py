@@ -4,7 +4,7 @@ Centraliza tres decisiones que afectan a la estabilidad del pipeline:
 
 1. **Preferencia por IPv4.** En Windows ``localhost`` resuelve primero a
    ``::1`` (IPv6). Si el servidor de Ollama escucha únicamente en
-   ``127.0.0.1`` —caso habitual cuando lo levanta la app de escritorio—, el
+   ``127.0.0.1`` (caso habitual cuando lo levanta la app de escritorio), el
    SYN al IPv6 se descarta en silencio y el socket queda en ``SYN_SENT``
    durante todo el periodo de reintento del sistema operativo (~20 s) antes
    de recurrir al IPv4. Con varios cientos de peticiones durante la ingesta
@@ -110,6 +110,7 @@ def pedir(
     ruta: str,
     *,
     json: dict | None = None,
+    headers: dict[str, str] | None = None,
     timeout: tuple[int, int] | None = None,
     reintentos: int | None = None,
     backoff: float | None = None,
@@ -132,7 +133,9 @@ def pedir(
     ultimo_error: Exception | None = None
     for intento in range(1, max(1, intentos) + 1):
         try:
-            respuesta = sesion.request(metodo, url, json=json, timeout=timeout)
+            respuesta = sesion.request(
+                metodo, url, json=json, headers=headers, timeout=timeout
+            )
             respuesta.raise_for_status()
             return respuesta
         except requests.exceptions.RequestException as exc:

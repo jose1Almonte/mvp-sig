@@ -18,16 +18,35 @@ from mvp_sig.evaluation.benchmark import CorridaBenchmark, motivo_no_disponible
 # Catálogo de modelos
 # --------------------------------------------------------------------------- #
 class TestCatalogo:
+    def test_catalogo_tiene_doce_referencias(self):
+        assert len(costos.MODELOS) == 12
+
     def test_los_siete_modelos_del_anteproyecto_estan_declarados(self):
         for clave in costos.CLAVES_ANTEPROYECTO:
             ref = costos.por_clave(clave)
             assert ref is not None, f"falta el modelo {clave}"
 
     def test_los_modelos_comerciales_tienen_precio(self):
-        for clave in ("gpt-4o-mini", "gpt-4o", "claude-3-5-sonnet", "claude-3-5-opus"):
+        for clave in (
+            "gemini-3.5-flash-lite",
+            "gemini-2.5-flash-lite",
+            "gemini-2.5-flash",
+            "gpt-4o-mini",
+            "gpt-4o",
+            "claude-3-5-sonnet",
+            "claude-3-opus",
+        ):
             ref = costos.por_clave(clave)
+            assert ref is not None
             assert ref.precio_entrada > 0
             assert ref.precio_salida > 0
+
+    def test_disponibilidad_regional_venezuela(self):
+        assert costos.por_clave("llama3.1:8b").disponibilidad_ve == "disponible"
+        assert costos.por_clave("gemini-3.5-flash-lite").disponibilidad_ve == "disponible"
+        assert costos.por_clave("gemini-2.5-flash-lite").disponibilidad_ve == "retirado_nuevas_cuentas"
+        assert costos.por_clave("gpt-4o").disponibilidad_ve == "restringido_ve"
+        assert costos.por_clave("claude-3-opus").disponibilidad_ve == "restringido_ve"
 
     def test_los_modelos_abiertos_locales_no_cuestan_api(self):
         ref = costos.por_clave("llama3.2")
@@ -36,14 +55,16 @@ class TestCatalogo:
         assert ref.disponible_local is True
 
     def test_opus_es_mas_caro_que_sonnet(self):
-        opus = costos.por_clave("claude-3-5-opus")
+        opus = costos.por_clave("claude-3-opus")
         sonnet = costos.por_clave("claude-3-5-sonnet")
         assert opus.coste_por_millon > sonnet.coste_por_millon
 
     def test_buscar_por_varias_formas(self):
         assert costos.buscar("gpt-4o-mini").clave == "gpt-4o-mini"
-        assert costos.buscar("gpt-4o-mini").clave == "gpt-4o-mini"
+        assert costos.buscar("gemini-3.5-flash-lite").clave == "gemini-3.5-flash-lite"
+        assert costos.buscar("gemini-2.5-flash-lite").clave == "gemini-2.5-flash-lite"
         assert costos.buscar("Claude 3.5 Sonnet").clave == "claude-3-5-sonnet"
+        assert costos.buscar("Claude 3 Opus").clave == "claude-3-opus"
         assert costos.buscar("no-existe") is None
 
     def test_buscar_tolera_la_etiqueta_de_ollama(self):
@@ -73,27 +94,27 @@ class TestCalculoDeCoste:
         assert costos.estimar_coste(2_000, 500, ref) == 0.0
 
     def test_el_coste_es_menor_para_el_modelo_mas_barato(self):
-        mini = costos.por_clave("gpt-4o-mini")
-        opus = costos.por_clave("claude-3-5-opus")
-        assert costos.estimar_coste(2000, 500, mini) < costos.estimar_coste(2000, 500, opus)
+        lite = costos.por_clave("gemini-2.5-flash-lite")
+        opus = costos.por_clave("claude-3-opus")
+        assert costos.estimar_coste(2000, 500, lite) < costos.estimar_coste(2000, 500, opus)
 
     def test_un_modelo_desconocido_falla_explicitamente(self):
         with pytest.raises(KeyError):
             costos.estimar_coste(100, 100, "modelo-inventado")
 
     def test_el_coste_del_diagnostico_completo_es_consistente(self):
-        ref = costos.por_clave("gpt-4o-mini")
-        r = costos.coste_diagnosis_completo(2000, 500, 154, ref)
-        # 154 * (2000*0.15 + 500*0.60) / 1e6 = 154 * 0.0006 = 0.0924 USD
-        assert r["coste_usd"] == pytest.approx(0.0924, abs=0.0002)
-        assert r["requisitos"] == 154
-        assert r["tokens_entrada"] == 154 * 2000
+        ref = costos.por_clave("gemini-2.5-flash-lite")
+        r = costos.coste_diagnosis_completo(2000, 600, 1000, ref)
+        # 1000 * (2000*0.10 + 600*0.40) / 1e6 = 0.44 USD
+        assert r["coste_usd"] == pytest.approx(0.44, abs=0.0005)
+        assert r["requisitos"] == 1000
+        assert r["tokens_entrada"] == 1000 * 2000
 
     def test_el_coste_por_mil_es_consistente(self):
         ref = costos.por_clave("gpt-4o-mini")
-        r = costos.coste_diagnosis_completo(2000, 500, 154, ref)
+        r = costos.coste_diagnosis_completo(2000, 600, 1000, ref)
         assert r["coste_usd_por_mil_requisitos"] == pytest.approx(
-            r["coste_usd"] / 154 * 1000, abs=0.001
+            r["coste_usd"] / 1000 * 1000, abs=0.001
         )
 
 
@@ -129,22 +150,24 @@ class TestCuadro:
                 "costo_usd_total": 0.0,
             },
         )
-        filas = costos.filas_costo_efectividad([corrida], requisitos_totales=154)
+        filas = costos.filas_costo_efectividad([corrida], requisitos_totales=1000)
         etiquetas = {f.etiqueta for f in filas}
         # El modelo ejecutado aparece medido.
         assert "ollama/llama3.1:8b" in etiquetas
         # Y los comerciales que no se ejecutaron, como estimación.
+        assert "gemini/gemini-3.5-flash-lite" in etiquetas
         assert "openai/gpt-4o" in etiquetas
         for f in filas:
             if f.estado == "no ejecutado":
                 assert "Estimado" in f.nota
 
     def test_el_informe_markdown_contiene_todos_los_modelos(self):
-        filas = costos.filas_costo_efectividad([], requisitos_totales=154)
-        md = costos.informe_markdown(filas, requisitos_totales=154)
+        filas = costos.filas_costo_efectividad([], requisitos_totales=1000)
+        md = costos.informe_markdown(filas, requisitos_totales=1000)
         assert "Costo-efectividad" in md
-        assert "Claude 3.5 Opus" in md
-        assert "154" in md
+        assert "Claude 3 Opus" in md
+        assert "Gemini 3.5 Flash-Lite" in md
+        assert "MVP" not in md
         # La tabla tiene una línea por modelo.
         lineas = [l for l in md.splitlines() if l.startswith("| ") and "---" not in l]
         assert len(lineas) >= len(filas) + 1  # + cabecera
@@ -158,6 +181,12 @@ class TestMotivoDeIndisponibilidad:
         monkeypatch.setattr("mvp_sig.settings.OPENAI_API_KEY", "")
         m = motivo_no_disponible("openai", "gpt-4o")
         assert "OPENAI_API_KEY" in m
+
+    def test_sin_clave_gemini_lo_dice(self, monkeypatch):
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+        monkeypatch.setattr("mvp_sig.settings.GEMINI_API_KEY", "")
+        m = motivo_no_disponible("gemini", "gemini-2.5-flash-lite")
+        assert "GEMINI_API_KEY" in m
 
     def test_sin_modelo_instalado_lo_dice(self):
         m = motivo_no_disponible("ollama", "deepseek-v3")

@@ -35,7 +35,7 @@ class TestPrompts:
             "id": "doc1#ab#bloque#0",
             "texto": "La organización debe controlar la información documentada.",
             "puntaje": 0.8,
-            "metadatos": {"documento": "Procedimiento_CIL ONG.docx", "pagina": 4},
+            "metadatos": {"documento": "DOC-PROC-01.pdf", "pagina": 4},
         }
         prompt = construir_prompt_requisito(
             requisito_texto=requisitos_ejemplo[0].texto,
@@ -47,7 +47,7 @@ class TestPrompts:
         )
         assert requisitos_ejemplo[0].texto in prompt
         assert "E1" in prompt
-        assert "Procedimiento_CIL ONG.docx" in prompt
+        assert "DOC-PROC-01.pdf" in prompt
         # El contrato de salida debe pedir JSON.
         assert "JSON" in prompt.upper()
 
@@ -69,6 +69,9 @@ class TestPrompts:
         prompt = construir_prompt_sintesis([r.to_dict()])
         assert r.requisito_id in prompt
         assert "CUMPLE" in prompt
+        assert "\u2014" not in SISTEMA_AUDITOR
+        assert "\u2014" not in prompt
+        assert "demuestra" not in prompt.lower()
 
 
 class TestInterfaz:
@@ -82,3 +85,5 @@ class TestInterfaz:
         contenido = APP_UI.read_text(encoding="utf-8")
         for etiqueta in ("Diagnóstico", "Matriz de trazabilidad", "Indicadores (KPI)", "Evaluación", "Ingesta"):
             assert etiqueta in contenido
+        assert "MVP" not in contenido
+        assert "METUNIMET" not in contenido

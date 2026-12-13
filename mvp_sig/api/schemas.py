@@ -20,7 +20,9 @@ class DiagnosticoRequest(BaseModel):
     clausulas: list[str] | None = Field(default=None, description="Filtro por cláusula")
     limite: int | None = Field(default=None, ge=1, le=500, description="Máximo de requisitos")
     top_k: int | None = Field(default=None, ge=1, le=20)
-    organizacion: str = Field(default="Organización evaluada", max_length=200)
+    organizacion: str = Field(
+        default="Industrias Poliméricas Miranda, C.A. (IPM)", max_length=200
+    )
     contexto_extra: str = Field(default="", max_length=4000)
     con_resumen: bool = True
     proveedor: str | None = None
@@ -34,6 +36,10 @@ class IngestaRequest(BaseModel):
     extensiones: list[str] = Field(default_factory=lambda: [".pdf", ".docx", ".xlsx", ".xls"])
     limite: int | None = Field(default=None, ge=1, le=2000)
     reindexar_requisitos: bool = True
+    motor_extraccion: str = Field(
+        default="nativo",
+        description="Motor de extracción: nativo | pypdf/docx | auto | docling",
+    )
 
 
 class EvidenciaRequest(BaseModel):

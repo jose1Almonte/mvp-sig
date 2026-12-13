@@ -21,6 +21,13 @@ def _bloque(texto: str, **kw) -> Bloque:
 
 
 class TestLimpiarDocumento:
+    def test_limpiar_tablas_ruidosas_quita_separadores_y_pipes_duplicados(self):
+        from mvp_sig.ingestion.cleaner import limpiar_tablas_ruidosas
+
+        crudo = "| Col A | | Col B |\n|---|---|\n| Dato 1 | Dato 2 |\n---"
+        limpio = limpiar_tablas_ruidosas(crudo)
+        assert limpio == "Col A | Col B\nDato 1 | Dato 2"
+
     def test_descarta_bloques_muy_cortos(self):
         doc = DocumentoExtraido(
             ruta=Path("x.pdf"),
@@ -100,7 +107,7 @@ class TestSegmentarBloque:
         assert sufijo_ruta("/a/doc.docx") != sufijo_ruta("/b/doc.docx")
 
     def test_mismo_nombre_rutas_distintas_no_colisiona(self):
-        """El corpus CIL ONG tiene 17 nombres de archivo repetidos."""
+        """Dos documentos homónimos en carpetas distintas no deben colisionar."""
         texto = "Contenido del bloque para la segmentación."
         a = segmentar_bloque(
             texto, _bloque(texto), documento="Igual.docx", ruta="/grupo1/Igual.docx"

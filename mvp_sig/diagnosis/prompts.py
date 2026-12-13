@@ -47,7 +47,7 @@ def construir_prompt_requisito(
         if pagina and int(pagina) > 0:
             ubic += f", pág. {pagina}"
         if seccion:
-            ubic += f" — {seccion}"
+            ubic += f", sección: {seccion}"
         bloques.append(
             f"[{ref}] Fuente: {ubic}\n"
             f"Similitud: {ev.get('puntaje', 0):.3f}\n"
@@ -56,7 +56,7 @@ def construir_prompt_requisito(
 
     if not bloques:
         bloques.append(
-            "[—] No se recuperó ninguna evidencia documental para este requisito.\n"
+            "[SIN EVIDENCIA] No se recuperó ninguna evidencia documental para este requisito.\n"
         )
 
     extra = f"\nCONTEXTO ADICIONAL DEL CASO:\n{contexto_extra}\n" if contexto_extra else ""
@@ -74,10 +74,10 @@ EVIDENCIA DOCUMENTAL RECUPERADA
 {chr(10).join(bloques)}
 INSTRUCCIONES
 1. Decide el grado de cumplimiento del requisito usando EXCLUSIVAMENTE estos cuatro valores:
-   - "CUMPLE": la evidencia demuestra íntegramente el requisito.
+   - "CUMPLE": la evidencia acredita íntegramente el requisito.
    - "CUMPLE_PARCIAL": la evidencia cubre sólo parte del requisito.
    - "NO_CUMPLE": existe evidencia que contradice el requisito, o la evidencia
-     es claramente insuficiente para demostrar su cumplimiento.
+     es claramente insuficiente para acreditar su cumplimiento.
    - "NO_APLICA": el requisito no aplica a esta organización según la evidencia.
 2. "confianza": número entre 0 y 1 que expresa tu certeza sobre el veredicto.
 3. "evidencias": lista de objetos con el identificador del fragmento que sustenta

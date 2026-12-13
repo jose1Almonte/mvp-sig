@@ -146,17 +146,17 @@ class Pipeline:
             )
             return registro, []
 
+        muestra = " ".join(b.texto for b in bloques)[:6000]
         if ambitos_forzados:
             ambitos = list(ambitos_forzados)
             principal = ambito_principal_forzado or ambitos[0]
         else:
-            muestra = " ".join(b.texto for b in bloques)[:6000]
             ambitos, principal = clasificar_ambitos(ruta.name, muestra)
             if ambito_principal_forzado:
                 principal = ambito_principal_forzado
 
-        tipo_doc = tipo_documento_forzado or inferir_tipo_documento(ruta.name)
-        extras = metadatos_responsable(ruta.name)
+        tipo_doc = tipo_documento_forzado or inferir_tipo_documento(ruta.name, muestra)
+        extras = metadatos_responsable(ruta.name, muestra)
         organizacion = (
             organizacion_forzada if organizacion_forzada is not None else extras["organizacion"]
         )
@@ -528,8 +528,8 @@ class Pipeline:
             }
 
         # Se usa la ruta **tal cual** figura en el catálogo: `Path` normaliza
-        # los separadores y en Windows convertiría «/corpus/x.docx» en
-        # «\corpus\x.docx», que ya no casaría con los metadatos del fragmento.
+        # los separadores y en Windows convertiría "/corpus/x.docx" en
+        # "\corpus\x.docx", que ya no casaría con los metadatos del fragmento.
         fragmentos = self.store.borrar_por_documento(
             VectorStore.EVIDENCIAS,
             str(registro.get("documento") or documento),
