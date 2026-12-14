@@ -104,6 +104,28 @@ def crear_sesion(
     return sesion
 
 
+_CODIGOS_REINTENTABLES = frozenset({408, 429, 500, 502, 503, 504})
+
+
+def _parsear_retry_after(respuesta) -> float | None:
+    """Lee el encabezado Retry-After (segundos) si viene en formato numérico."""
+    headers = getattr(respuesta, "headers", None)
+    if not headers or not hasattr(headers, "get"):
+        return None
+    valor = headers.get("Retry-After")
+    if valor is None:
+        valor = headers.get("retry-after")
+    if valor is None:
+        return None
+    try:
+        segundos = float(str(valor).strip())
+    except (TypeError, ValueError):
+        return None
+    if segundos <= 0:
+        return None
+    return min(segundos, 60.0)
+
+
 def pedir(
     sesion,
     metodo: str,
@@ -132,6 +154,7 @@ def pedir(
 
     ultimo_error: Exception | None = None
     for intento in range(1, max(1, intentos) + 1):
+        respuesta = None
         try:
             respuesta = sesion.request(
                 metodo, url, json=json, headers=headers, timeout=timeout
@@ -140,10 +163,27 @@ def pedir(
             return respuesta
         except requests.exceptions.RequestException as exc:
             ultimo_error = exc
+            resp = respuesta if respuesta is not None else getattr(exc, "response", None)
+            codigo = getattr(resp, "status_code", None)
+            if (
+                isinstance(exc, requests.exceptions.HTTPError)
+                and codigo is not None
+                and codigo not in _CODIGOS_REINTENTABLES
+            ):
+                raise RuntimeError(
+                    f"Error HTTP {codigo} al llamar a {url}: {exc}"
+                ) from exc
             if intento < intentos:
                 pausa = espera * (2 ** (intento - 1))
+                if codigo == 429:
+                    retry_after = _parsear_retry_after(resp)
+                    if retry_after is not None:
+                        pausa = max(pausa, retry_after)
+                    elif espera > 0:
+                        pausa = max(pausa, 3.0 * intento)
+                etiqueta = f"HTTP {codigo}" if codigo is not None else exc.__class__.__name__
                 print(
-                    f"    [aviso] {url} falló ({exc.__class__.__name__}); "
+                    f"    [aviso] {url} falló ({etiqueta}); "
                     f"reintento {intento}/{intentos - 1} en {pausa:.1f}s",
                     flush=True,
                 )

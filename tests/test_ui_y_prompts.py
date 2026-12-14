@@ -87,3 +87,8 @@ class TestInterfaz:
             assert etiqueta in contenido
         assert "MVP" not in contenido
         assert "METUNIMET" not in contenido
+
+    def test_app_no_usa_parametro_deprecado_use_container_width(self):
+        contenido = APP_UI.read_text(encoding="utf-8")
+        assert "use_container_width" not in contenido
+        assert 'width="stretch"' in contenido

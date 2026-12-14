@@ -231,7 +231,7 @@ with tabs[0]:
 
     col_a, col_b = st.columns([1, 1])
     with col_a:
-        if st.button("▶ Ejecutar diagnóstico", type="primary", use_container_width=True):
+        if st.button("▶ Ejecutar diagnóstico", type="primary", width="stretch"):
             with st.spinner("Procesando requisitos y verificando trazabilidad..."):
                 try:
                     from mvp_sig.diagnosis.engine import MotorDiagnostico
@@ -391,7 +391,7 @@ with tabs[0]:
             ]
             st.dataframe(
                 vista,
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
                 column_config={
                     "confianza": st.column_config.NumberColumn(format="%.2f"),
@@ -448,7 +448,7 @@ with tabs[1]:
             vista = vista[vista["norma"].isin(filtro_norma)]
         if filtro_ver:
             vista = vista[vista["veredicto"].isin(filtro_ver)]
-        st.dataframe(vista, use_container_width=True, hide_index=True)
+        st.dataframe(vista, width="stretch", hide_index=True)
         st.download_button(
             "⬇ Descargar matriz (CSV)",
             data=vista.to_csv(index=False).encode("utf-8-sig"),
@@ -499,7 +499,7 @@ with tabs[2]:
                         "origen",
                     ]
                 ],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
             st.download_button(
@@ -534,7 +534,7 @@ with tabs[3]:
         df_m = pd.DataFrame(m["detalle"])
         st.dataframe(
             df_m[["caso_id", "consulta", "precision", "recall", "mrr", "ndcg"]],
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
         )
 
@@ -586,7 +586,7 @@ with tabs[3]:
             }
             for c in corridas
         ]
-        st.dataframe(pd.DataFrame(filas), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(filas), width="stretch", hide_index=True)
         ruta_md = exportar_benchmark_markdown(corridas, PATHS.reports / "benchmark.md")
         st.download_button(
             "⬇ Descargar informe de benchmarking (Markdown)",
@@ -696,7 +696,7 @@ with tabs[4]:
                     on_select="rerun",
                     selection_mode="single-row",
                     hide_index=True,
-                    use_container_width=True,
+                    width="stretch",
                     # La clave incluye los filtros: al cambiar la búsqueda, la
                     # tabla se recrea y no queda seleccionada una fila que ahora
                     # corresponde a otro documento.
@@ -820,7 +820,7 @@ with tabs[4]:
 
                     c_a1, c_a2 = st.columns(2)
                     with c_a1:
-                        if st.button("🔄 Reindexar desde el archivo", use_container_width=True):
+                        if st.button("🔄 Reindexar desde el archivo", width="stretch"):
                             with st.spinner("Reindexando el documento..."):
                                 res = pipeline.reindexar_documento(fila["id"])
                             if res.get("ok"):
@@ -837,7 +837,7 @@ with tabs[4]:
                         )
                         if st.button(
                             "🚫 Excluir del diagnóstico",
-                            use_container_width=True,
+                            width="stretch",
                             help="Retira el documento del índice y del catálogo; el archivo se conserva.",
                         ):
                             with st.spinner("Excluyendo..."):
@@ -1011,7 +1011,7 @@ with tabs[4]:
                         "indexado",
                     ]
                 ],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
             st.caption(
@@ -1097,7 +1097,7 @@ with tabs[5]:
         if not df.empty:
             st.dataframe(
                 df[["documento", "tipo", "tipo_documento", "ambito_principal", "ambitos", "chunks", "estado"]],
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
             if datos["advertencias"]:

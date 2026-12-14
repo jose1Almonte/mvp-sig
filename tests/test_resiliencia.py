@@ -99,6 +99,104 @@ class TestPeticionConReintentos:
         r = pedir(sesion, "POST", "/api/embed", json={"model": "x"})
         assert r.json()["embeddings"] == [[0.1, 0.2]]
 
+    def test_no_reintenta_error_cliente_404(self, monkeypatch):
+        """Los errores definitivos (400/401/403/404) deben fallar al primer intento."""
+        import requests
+
+        sesion = crear_sesion("https://generativelanguage.googleapis.com/v1beta", reintentos=3, backoff=1.0)
+        intentos = {"n": 0}
+
+        class Respuesta404:
+            status_code = 404
+            headers: dict[str, str] = {}
+
+            def raise_for_status(self):
+                raise requests.exceptions.HTTPError("404 Not Found")
+
+        def request_falso(*args, **kwargs):
+            intentos["n"] += 1
+            return Respuesta404()
+
+        monkeypatch.setattr(sesion, "request", request_falso)
+        monkeypatch.setattr("mvp_sig.utils.http.time.sleep", lambda _s: None)
+
+        with pytest.raises(RuntimeError) as exc:
+            pedir(sesion, "POST", "/models/x:generateContent", json={})
+        assert intentos["n"] == 1
+        assert "404" in str(exc.value)
+
+    def test_reintenta_429_respetando_retry_after(self, monkeypatch, capsys):
+        """Ante HTTP 429 con Retry-After, espera al menos ese tiempo e informa HTTP 429."""
+        import requests
+
+        sesion = crear_sesion("https://generativelanguage.googleapis.com/v1beta", reintentos=3, backoff=1.5)
+        intentos = {"n": 0}
+        pausas: list[float] = []
+
+        class Respuesta429:
+            status_code = 429
+            headers = {"Retry-After": "4"}
+
+            def raise_for_status(self):
+                raise requests.exceptions.HTTPError("429 Too Many Requests")
+
+        class RespuestaOk:
+            status_code = 200
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"ok": True}
+
+        def request_falso(*args, **kwargs):
+            intentos["n"] += 1
+            return Respuesta429() if intentos["n"] == 1 else RespuestaOk()
+
+        monkeypatch.setattr(sesion, "request", request_falso)
+        monkeypatch.setattr("mvp_sig.utils.http.time.sleep", lambda s: pausas.append(s))
+
+        r = pedir(sesion, "POST", "/models/x:generateContent", json={})
+        assert r.json() == {"ok": True}
+        assert intentos["n"] == 2
+        assert pausas == [4.0]
+        assert "HTTP 429" in capsys.readouterr().out
+
+    def test_reintenta_503_muestra_codigo_http(self, monkeypatch, capsys):
+        """Ante HTTP 503 transitorio, informa el código exacto y completa al reintentar."""
+        import requests
+
+        sesion = crear_sesion("https://generativelanguage.googleapis.com/v1beta", reintentos=3, backoff=1.5)
+        intentos = {"n": 0}
+
+        class Respuesta503:
+            status_code = 503
+            headers: dict[str, str] = {}
+
+            def raise_for_status(self):
+                raise requests.exceptions.HTTPError("503 Service Unavailable")
+
+        class RespuestaOk:
+            status_code = 200
+
+            def raise_for_status(self):
+                return None
+
+            def json(self):
+                return {"ok": True}
+
+        def request_falso(*args, **kwargs):
+            intentos["n"] += 1
+            return Respuesta503() if intentos["n"] == 1 else RespuestaOk()
+
+        monkeypatch.setattr(sesion, "request", request_falso)
+        monkeypatch.setattr("mvp_sig.utils.http.time.sleep", lambda _s: None)
+
+        r = pedir(sesion, "POST", "/models/x:generateContent", json={})
+        assert r.json() == {"ok": True}
+        assert intentos["n"] == 2
+        assert "HTTP 503" in capsys.readouterr().out
+
 
 class TestVolcadoIncremental:
     """El volcado por lotes no debe dejar documentos sin indexar."""
