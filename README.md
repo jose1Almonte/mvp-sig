@@ -132,7 +132,7 @@ mvp-sig/
 │   ├── experimento_recuperacion.py  # sensibilidad a k y recuperación híbrida (Fase 4)
 │   ├── experimento_bd_vectorial.py  # latencia y filtrado: ChromaDB vs Qdrant (Fase 4)
 │   └── experimento_embeddings.py    # mxbai-embed-large vs nomic-embed-text vs bge-m3 (Fase 4)
-└── tests/                        # 359 pruebas unitarias, sin dependencia de Ollama ni de red
+└── tests/                        # 363 pruebas unitarias, sin dependencia de Ollama ni de red
 ```
 
 ---
@@ -428,14 +428,13 @@ Ejecutadas sobre `ISO9001-5.2.1` e `ISO45001-8.1.1` del corpus IPM (`top-k = 5`,
 python -m pytest
 ```
 
-**359 pruebas unitarias** (`0` fallos, `~24 s` de ejecución) que **no requieren Ollama ni
+**363 pruebas unitarias** (`0` fallos, `~42 s` de ejecución) que **no requieren Ollama ni
 conexión a red**: emplean `HashEmbeddings` determinista y un proveedor simulado (`LLMFalso`)
 aislados en `tmp_path` (`tests/conftest.py`). Cubren pre-procesamiento, limpieza de tablas
 ruidosas, extractores (incluido `Docling` simulado y real opcional), atribución de
 cláusulas y conformidad con el árbol oficial, verificación de citas (`R-01`), catálogo de
 `29 KPIs`, `20` casos de referencia IPM (`goldset.py`), proveedor `GeminiProvider`, tarifas
-de los `12` modelos y disponibilidad regional en Venezuela, flujo `n8n`, API REST, interfaz
-y aislamiento del catálogo productivo.
+de los `12` modelos y disponibilidad regional en Venezuela, resiliencia HTTP (`429`/`Retry-After`, `503` y fallo inmediato en `404`), flujo `n8n`, API REST, interfaz (`width="stretch"`) y aislamiento del catálogo productivo.
 
 ---
 

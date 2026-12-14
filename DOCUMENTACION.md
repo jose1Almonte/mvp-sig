@@ -4,7 +4,7 @@ Guía completa para **instalar, ejecutar y verificar** el sistema demostrativo d
 diagnóstico de Sistemas Integrados de Gestión (ISO 9001:2015 / ISO 14001:2015 /
 ISO 45001:2018) basado en IA generativa y arquitectura RAG.
 
-- **Estado verificado:** 359 pruebas unitarias · 359 pasan en ~24 s · corpus piloto congelado IPM de 30 documentos.
+- **Estado verificado:** 363 pruebas unitarias · 363 pasan en ~42 s · corpus piloto congelado IPM de 30 documentos.
 - **Entorno de referencia:** Windows 11 · Python 3.13.14 · Ollama + Google Gemini API (`gemini-3.5-flash-lite`).
 - **Documento complementario:** `README.md` (arquitectura, resultados verificados en Fase 3.4 y limitaciones).
 
@@ -144,7 +144,7 @@ olefile==0.47          numpy==2.4.2         pandas==2.3.3        docling==2.124.
 
 ```powershell
 python -c "import chromadb, fastapi, streamlit, docx, openpyxl, xlrd, pypdf; print('dependencias OK')"
-python -m pytest --collect-only -q | Select-Object -Last 3   # debe listar 359 pruebas
+python -m pytest --collect-only -q | Select-Object -Last 3   # debe listar 363 pruebas
 ```
 
 ### 3.4 Arrancar Ollama
@@ -521,8 +521,8 @@ python run.py ui  --puerto 8501     # interfaz en http://127.0.0.1:8501
 
 | Aspecto | Valor |
 |---|---|
-| Total de pruebas | **359** |
-| Duración | ~24 s |
+| Total de pruebas | **363** |
+| Duración | ~42 s |
 | Requiere Ollama | **No** |
 | Requiere red o API key | **No** |
 | Requiere el corpus real | **No** (la verificación de IPM valida si la carpeta existe) |
@@ -550,7 +550,7 @@ python -m pytest tests\test_engine.py::TestVerificacionDeCitas::test_cita_invent
 python -m pytest -k "gemini"
 ```
 
-### 7.3 Qué cubre cada archivo (`359` pruebas en total)
+### 7.3 Qué cubre cada archivo (`363` pruebas en total)
 
 | Archivo | Pruebas | Cobertura |
 |---|---:|---|
@@ -567,10 +567,10 @@ python -m pytest -k "gemini"
 | `tests/test_cleaner.py` | 18 | Limpieza de documentos, eliminación de tablas ruidosas, segmentación y pre-limpieza de citas |
 | `tests/test_n8n.py` | 16 | Integración `n8n`, notificación *best-effort*, payload de diagnóstico y validación de los 5 nodos del flujo exportable |
 | `tests/test_engine.py` | 14 | Verificación de citas (`R-01`, alucinación -> degradación), robustez del motor y métricas |
-| `tests/test_resiliencia.py` | 14 | Normalización de URL, sesión persistente, reintentos, volcado incremental y aislamiento del catálogo |
+| `tests/test_resiliencia.py` | 17 | Normalización de URL, sesión persistente, reintentos (`429`/`Retry-After`, `503` y fallo inmediato `404`), volcado incremental y aislamiento del catálogo |
 | `tests/test_traceability.py` | 9 | Filas de la matriz y exportaciones CSV/JSON/HTML |
 | `tests/test_benchmark.py` | 7 | Corrida de comparación de modelos y exportaciones |
-| `tests/test_ui_y_prompts.py` | 7 | Contrato de los *prompts* del auditor y controles visibles de Streamlit |
+| `tests/test_ui_y_prompts.py` | 8 | Contrato de los *prompts* del auditor y controles vigentes de Streamlit (`width="stretch"`) |
 
 ### 7.4 Pruebas clave del aporte metodológico
 
@@ -723,7 +723,7 @@ copy .env.example .env
 
 # 2. Verificación de la suite unitaria (sin Ollama ni red)
 python -m pytest
-# Esperado: 359 passed
+# Esperado: 363 passed
 
 # 3. Ingesta del corpus piloto congelado IPM (75,0 s)
 python run.py ingesta
@@ -752,6 +752,6 @@ Valores de referencia verificados en Fase 3.4 sobre `corpus_piloto_30/` (IPM):
 | Comprobación opcional `Docling` | `DOC-DIR-02.pdf`: `2` páginas, `11` bloques, `0` errores |
 | Índice de coherencia normativa | `100,0 %` (`874/874`; comprobación `F`: `181/181`) |
 | Catálogo de KPIs | `29` curados (`25` IPM + `4` gobernanza `SIG-G01` a `SIG-G04`) |
-| Suite de pruebas unitarias | `359` pasan en `~24 s` (`0` fallos) |
+| Suite de pruebas unitarias | `363` pasan en `~42 s` (`0` fallos) |
 | *Smoke test* `ollama/llama3.1:8b` (`2` req.) | `2/2 CUMPLE`, `100,0 %` trazabilidad, `53,3 s` media, `4.306 / 730` tokens, `0,00 USD` |
 | *Smoke test* `gemini/gemini-3.5-flash-lite` (`2` req.) | `1 CUMPLE_PARCIAL` + `1 NO_CUMPLE` (alerta `R-03`), `1,98 s` media, `4.119 / 851` tokens, `0,003363 USD` lista (`0 USD` nivel gratuito) |
