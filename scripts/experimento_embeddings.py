@@ -1,9 +1,9 @@
 """Comparación de modelos de embeddings sobre el corpus real.
 
-La limitación más relevante del MVP es que ``mxbai-embed-large`` está
-orientado al inglés mientras que el corpus y las consultas normativas están
-en español.  Este experimento mide si otro modelo disponible en el equipo
-(``nomic-embed-text``, que sí es multilingüe) mejora la recuperación.
+La limitación más relevante del sistema demostrativo es que ``mxbai-embed-large``
+está orientado al inglés mientras que el corpus y las consultas normativas están
+en español. Este experimento mide si modelos multilingües soportados en Ollama
+(``nomic-embed-text`` y ``bge-m3``) mejoran la recuperación.
 
 Procedimiento
 -------------
@@ -35,9 +35,10 @@ from mvp_sig.settings import MODELS, PATHS  # noqa: E402
 
 RUTA_TEMP = PATHS.storage / "chroma_experimento_embeddings"
 
-# Candidatos multilingües disponibles en el equipo.
+# Candidatos multilingües preparados para evaluación (Fase 4).
 CANDIDATOS = [
     ("nomic-embed-text", 768),
+    ("bge-m3", 1024),
     ("mxbai-embed-large", 1024),
 ]
 

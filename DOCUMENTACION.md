@@ -1,11 +1,12 @@
-# Documentación de operación · MVP de diagnóstico inteligente de SIG
+# Documentación de operación · Sistema demostrativo de diagnóstico inteligente de SIG
 
-Guía completa para **instalar, ejecutar y verificar** el MVP del sistema de diagnóstico
-de Sistemas Integrados de Gestión (ISO 9001 / 14001 / 45001) basado en IA generativa + RAG.
+Guía completa para **instalar, ejecutar y verificar** el sistema demostrativo de
+diagnóstico de Sistemas Integrados de Gestión (ISO 9001:2015 / ISO 14001:2015 /
+ISO 45001:2018) basado en IA generativa y arquitectura RAG.
 
-- **Estado verificado**: 310 pruebas · 310 pasan en ~30 s · corpus de 272 documentos.
-- **Entorno de referencia**: Windows 11 · Python 3.13.14 · Ollama 0.40.6 · 15.71 GB RAM.
-- **Documento complementario**: `README.md` (arquitectura, resultados y limitaciones).
+- **Estado verificado:** 359 pruebas unitarias · 359 pasan en ~24 s · corpus piloto congelado IPM de 30 documentos.
+- **Entorno de referencia:** Windows 11 · Python 3.13.14 · Ollama + Google Gemini API (`gemini-3.5-flash-lite`).
+- **Documento complementario:** `README.md` (arquitectura, resultados verificados en Fase 3.4 y limitaciones).
 
 > Los comandos de esta guía se escriben para **Windows / PowerShell**. En Linux o macOS
 > las equivalencias son `source .venv/bin/activate` y `export VAR=valor`.
@@ -33,23 +34,23 @@ de Sistemas Integrados de Gestión (ISO 9001 / 14001 / 45001) basado en IA gener
 El sistema recorre seis fases encadenadas y deja traza de cada una en
 `Runtime.pasos_completados`:
 
-```
-ingesta → indexación → recuperación → generación → verificación → informe
+```text
+ingesta -> indexación -> recuperación -> generación -> verificación -> informe
 ```
 
 | Fase | Qué ocurre | Artefacto |
 |---|---|---|
-| **Ingesta** | Extrae texto de PDF/DOCX/XLSX/XLS, limpia y segmenta | 12 669 fragmentos en ChromaDB |
-| **Indexación** | Reconstruye las 154 unidades exigibles de las 3 normas | colección `iso_requisitos` |
-| **Recuperación** | Búsqueda semántica por requisito normativo | top-`k` fragmentos con metadatos |
-| **Generación** | El LLM emite veredicto + citas textuales | JSON validado |
-| **Verificación** | Cada cita se re-chequea contra el fragmento recuperado | veredicto degradado si no se sostiene |
-| **Informe** | Matriz de trazabilidad, KPIs y métricas | CSV · JSON · HTML · MD |
+| **Ingesta** | Extrae texto de PDF/DOCX/XLSX/XLS (nativo o `Docling` opcional), limpia tablas ruidosas y segmenta | 471 fragmentos del corpus IPM en ChromaDB |
+| **Indexación** | Reconstruye las unidades exigibles de las 3 normas (`R-02`) | Colección `iso_requisitos` |
+| **Recuperación** | Búsqueda semántica por requisito normativo | Top-`k` fragmentos con metadatos |
+| **Generación** | El LLM (`Ollama`, `Gemini` u otro proveedor) emite veredicto + citas textuales | JSON validado |
+| **Verificación** | Cada cita se re-verifica contra el fragmento recuperado (`R-01`) | Veredicto degradado si no se sostiene |
+| **Informe** | Matriz de trazabilidad, 29 KPIs y métricas | CSV · JSON · HTML · MD |
 
-El **aporte central** es la fase de verificación: si el modelo afirma una cita que no
-existe en el fragmento recuperado, el veredicto de cumplimiento se degrada
-(`CUMPLE` → `CUMPLE_PARCIAL` → `NO_CUMPLE`). Es lo que separa este MVP de una simple
-consulta a un LLM.
+El **aporte central** es la verificación de trazabilidad (`R-01`): si el modelo afirma una
+cita que no existe en el fragmento recuperado, el veredicto de cumplimiento se degrada
+(`CUMPLE` -> `CUMPLE_PARCIAL` -> `NO_CUMPLE`). Es lo que separa este sistema demostrativo
+de una simple consulta a un LLM.
 
 ---
 
@@ -59,53 +60,60 @@ consulta a un LLM.
 
 | Componente | Versión verificada | Obligatorio |
 |---|---|---|
-| Python | 3.13.14 (mínimo 3.10) | sí |
-| Ollama | 0.40.6 | sí |
-| Git | cualquiera | no |
+| Python | 3.13.14 (mínimo 3.10) | Sí |
+| Ollama | Servidor local activo (`127.0.0.1:11434`) | Sí (para embeddings locales y modelos locales) |
+| Docling | 2.124.0 | Opcional (`EXTRACTOR_ENGINE=docling` o `auto`) |
+| Git | Cualquiera | No |
 
 ### 2.2 Modelos (descargados desde Ollama)
 
-```bash
-ollama pull llama3.1:8b        # modelo de chat  (~4.9 GB) — el prescrito por el tutor
-ollama pull mxbai-embed-large  # embeddings     (~669 MB, 1024 dimensiones)
+```powershell
+ollama pull llama3.1:8b        # modelo de chat local de referencia
+ollama pull mxbai-embed-large  # embeddings base (1.024 dimensiones)
 ```
 
-Modelos alternativos ya probados en el benchmarking: `llama3.2:latest` (3 B, ~2.0 GB).
+Modelos adicionales preparados en la configuración para pruebas de Fase 4:
+
+```powershell
+ollama pull nomic-embed-text   # embeddings multilingüe ligero (768 dimensiones)
+ollama pull bge-m3             # embeddings multilingüe de contexto largo (1.024 dimensiones)
+```
 
 ### 2.3 Hardware
 
 | Recurso | Mínimo | Recomendado | Nota |
 |---|---|---|---|
-| RAM | 8 GB | 16 GB | con `llama3.1:8b` cargado quedan ~4 GB libres |
-| Disco | 2 GB | 5 GB | corpus + ChromaDB + informes |
-| GPU | no requerida | cualquiera | el modelo corre en CPU (más lento) |
+| RAM | 8 GB | 16 GB | Con `llama3.1:8b` local la memoria se comparte con embeddings |
+| Disco | 2 GB | 5 GB | Corpus + ChromaDB + informes |
+| GPU | No requerida | Cualquiera | El modelo local corre en CPU o mediante API con Google Gemini |
 
-### 2.4 Corpus de evidencias
+### 2.4 Corpus piloto de evidencias (IPM)
 
-Por defecto el sistema resuelve el corpus **CIL ONG** incluido en
-`Tesis\material de estudio\material de estudio_\Documentos para implementación, auditoría
-y gerencia del SGI` (273 archivos: 162 DOCX · 80 XLSX · 28 PDF · 3 XLS heredados).
+Por defecto el sistema resuelve el corpus piloto congelado de **Industrias Poliméricas
+Miranda, C.A. (IPM)** ubicado en `C:\Users\josey\OneDrive\Desktop\agente tesis\creaciones de antigravity\corpus_piloto_30`
+(`30` archivos técnicos: `16 PDF`, `9 DOCX`, `5 XLSX`; `20 CUMPLE`, `6 CUMPLE_PARCIAL`,
+`4 NO_CUMPLE`, con `10` brechas documentales sembradas).
 
 La ruta se resuelve en este orden (`mvp_sig/settings.py::resolver_corpus`):
 
-1. variable de entorno `CORPUS_EVIDENCIAS`
-2. ruta por defecto bajo `TESIS_ROOT`
-3. alternativas `Evidencias\ejemplo\modificadas pdf` y `...\modificadas word`
-4. búsqueda automática de una carpeta que empiece por *«Documentos para implementaci…»*
+1. Variable de entorno `CORPUS_EVIDENCIAS`.
+2. Ruta por defecto hacia `corpus_piloto_30`.
+3. Ruta alternativa relativa bajo el espacio de trabajo.
 
-> Para usar **otro** corpus basta con `CORPUS_EVIDENCIAS` (ver §4).
+> Para evaluar otro expediente basta con definir `CORPUS_EVIDENCIAS` en `.env` o pasar
+> `--ruta` al comando `ingesta`.
 
 ### 2.5 Semilla normativa
 
-Los tres JSON de `data/seed/iso_fragments/` (395 fragmentos: 106 + 129 + 160) son el
-material de entrada del corpus normativo. **Ya vienen en el repositorio**: no hay que
-descargarlos.
+Los tres JSON de `data/seed/iso_fragments/` (`ISO 45001_2018_fragmentos.json`,
+`UNE-EN ISO 14001_2015_fragmentos.json`, `UNE-EN ISO 9001 2015_fragmentos.json`) son el
+material de entrada del corpus normativo y ya vienen incluidos en el repositorio.
 
 ---
 
 ## 3. Instalación
 
-### 3.1 Opción A — entorno virtual (recomendado)
+### 3.1 Opción A: entorno virtual (recomendado)
 
 ```powershell
 cd "C:\Users\josey\OneDrive\Desktop\Tesis\programacion\mvp-sig"
@@ -116,29 +124,27 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 3.2 Opción B — Python del sistema
-
-Si no se quiere usar un entorno virtual (así está configurada esta máquina):
+### 3.2 Opción B: Python del sistema
 
 ```powershell
 cd "C:\Users\josey\OneDrive\Desktop\Tesis\programacion\mvp-sig"
 python -m pip install -r requirements.txt
 ```
 
-Versiones efectivamente instaladas y verificadas contra `requirements.txt`:
+Versiones efectivamente verificadas en esta máquina:
 
-```
+```text
 pytest==9.1.1          chromadb==1.5.9      fastapi==0.139.0     uvicorn==0.47.0
-streamlit==1.66.0      ollama==0.6.1        requests==2.32.5     pydantic==2.12.5
+streamlit==1.66.0      ollama==0.6.1        requests==2.32.5     pydantic>=2.7
 pypdf==6.9.2           python-docx==1.2.0   openpyxl==3.1.5      xlrd==2.0.2
-olefile==0.47          numpy==2.4.2         pandas==2.3.3
+olefile==0.47          numpy==2.4.2         pandas==2.3.3        docling==2.124.0 (opcional)
 ```
 
 ### 3.3 Verificación de la instalación
 
 ```powershell
 python -c "import chromadb, fastapi, streamlit, docx, openpyxl, xlrd, pypdf; print('dependencias OK')"
-python -m pytest --collect-only -q | Select-Object -Last 3   # debe listar 310 pruebas
+python -m pytest --collect-only -q | Select-Object -Last 3   # debe listar 359 pruebas
 ```
 
 ### 3.4 Arrancar Ollama
@@ -147,10 +153,7 @@ python -m pytest --collect-only -q | Select-Object -Last 3   # debe listar 310 p
 ollama serve            # deja el servidor escuchando en 127.0.0.1:11434
 ```
 
-En Windows, la app de escritorio de Ollama ya levanta el servicio; para trabajar por
-consola conviene cerrar la app o usar `ollama serve` en una terminal aparte.
-
-Comprobación:
+En Windows, la aplicación de escritorio de Ollama ya levanta el servicio. Comprobación:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:11434/api/tags | ConvertTo-Json -Depth 3
@@ -163,8 +166,7 @@ Debe listar `llama3.1:8b` y `mxbai-embed-large`.
 ## 4. Configuración
 
 Todo se controla por variables de entorno. Copiar `.env.example` a `.env` y ajustar lo
-que se necesite; **todos los valores tienen un default funcional**, así que `.env` es
-opcional.
+necesario; **todos los valores tienen un valor por defecto funcional**.
 
 ```powershell
 copy .env.example .env
@@ -172,40 +174,45 @@ copy .env.example .env
 
 ### 4.1 Variables principales
 
-| Variable | Default | Efecto |
+| Variable | Por defecto | Efecto |
 |---|---|---|
-| `OLLAMA_URL` | `http://127.0.0.1:11434` | servidor de Ollama. **Usar el literal IPv4** (ver §10.1) |
-| `EMBEDDING_MODEL` | `mxbai-embed-large` | modelo de embeddings |
-| `EMBEDDING_DIM` | `1024` | debe coincidir con la dimensión real del modelo |
-| `CHAT_MODEL` | `llama3.1:8b` | modelo de chat |
-| `LLM_PROVIDER` | `ollama` | `ollama` · `openai` · `anthropic` · `openrouter` |
-| `LLM_TEMPERATURE` | `0.0` | 0 para respuestas reproducibles |
-| `LLM_MAX_TOKENS` | `1200` | tope de tokens por respuesta |
-| `CORPUS_EVIDENCIAS` | corpus CIL ONG | carpeta de documentación a indexar |
-| `TESIS_ROOT` | `C:\Users\josey\OneDrive\Desktop\Tesis` | raíz para resolver rutas por defecto |
-| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `1200` / `200` | segmentación de la evidencia |
-| `TOP_K` | `5` | fragmentos recuperados por requisito |
-| `SCORE_MIN` | `0.15` | umbral de similitud coseno |
-| `CONTEXT_CHARS` | `6000` | presupuesto de contexto enviado al LLM |
-| `OLLAMA_CONNECT_TIMEOUT` | `10` | segundos de espera al conectar |
-| `HTTP_RETRIES` | `3` | reintentos ante fallos de red transitorios |
+| `OLLAMA_URL` | `http://127.0.0.1:11434` | Servidor de Ollama. **Usar el literal IPv4** (ver §10.1) |
+| `EMBEDDING_MODEL` | `mxbai-embed-large` | Modelo de embeddings (`mxbai-embed-large`, `nomic-embed-text`, `bge-m3`) |
+| `EMBEDDING_DIM` | `1024` | Debe coincidir con la dimensión real del modelo (`1024` o `768`) |
+| `CHAT_MODEL` | `llama3.1:8b` | Modelo de chat local en Ollama |
+| `LLM_PROVIDER` | `ollama` | `ollama`, `gemini`, `openai`, `anthropic`, `openrouter` |
+| `GEMINI_API_KEY` | *(vacío)* | Clave de Google Gemini API (Google AI Studio) |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Modelo comercial activo de Google Gemini |
+| `LLM_TEMPERATURE` | `0.0` | Temperatura `0,0` para respuestas reproducibles |
+| `LLM_MAX_TOKENS` | `1200` | Tope de tokens de salida por respuesta |
+| `CORPUS_EVIDENCIAS` | `corpus_piloto_30` (IPM) | Carpeta de documentación a indexar |
+| `EXTRACTOR_ENGINE` | `nativo` | `nativo` (`pypdf`/`python-docx`/`openpyxl`/`xlrd`), `auto` o `docling` |
+| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `1200` / `200` | Segmentación de la evidencia |
+| `HEADER_FOOTER_RATIO` | `0.35` | Umbral para depurar encabezados y pies repetitivos |
+| `TOP_K` | `5` | Fragmentos recuperados por requisito |
+| `SCORE_MIN` | `0.15` | Umbral mínimo de similitud coseno |
+| `CONTEXT_CHARS` | `6000` | Presupuesto de contexto enviado al LLM |
+| `OLLAMA_CONNECT_TIMEOUT` | `10` | Segundos de espera al conectar |
+| `HTTP_RETRIES` | `3` | Reintentos ante fallos de red transitorios (`RNF-02`) |
+| `N8N_WEBHOOK` | *(vacío)* | Webhook opcional del orquestador `n8n` |
 
-### 4.2 Proveedores en la nube (intercambiables)
+### 4.2 Proveedores en la nube (intercambiables, `RNF-03`)
 
-El sistema no está atado a Ollama. Para usar una API en la nube basta con cambiar tres
-variables en `.env`:
+Para usar **Google Gemini API** (disponible en Venezuela con nivel gratuito oficial en
+Google AI Studio) basta configurar en `.env`:
 
 ```ini
-LLM_PROVIDER=openai
-OPENAI_API_KEY=sk-...
-OPENAI_MODEL=gpt-4o-mini
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=AIza...
+GEMINI_MODEL=gemini-3.5-flash-lite
 ```
 
-También están soportados `anthropic` (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`) y
-`openrouter` (`OPENROUTER_API_KEY`, `OPENROUTER_MODEL`).
+También están soportados `openai` (`OPENAI_API_KEY`, `OPENAI_MODEL`), `anthropic`
+(`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`) y `openrouter` (`OPENROUTER_API_KEY`,
+`OPENROUTER_MODEL`) para entornos donde no apliquen restricciones regionales.
 
-> Los **embeddings** siguen siendo locales en todos los casos: sólo el modelo de chat es
-> intercambiable, porque el corpus ya está vectorizado con `mxbai-embed-large`.
+> Los **embeddings** siguen siendo locales con `Ollama` (`mxbai-embed-large`) en todos los
+> casos: solo el modelo de razonamiento y generación es intercambiable.
 
 ### 4.3 Comprobar la configuración efectiva
 
@@ -213,34 +220,30 @@ También están soportados `anthropic` (`ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`) 
 python run.py estado
 ```
 
-```json
-{
-  "base_vectorial": { "requisitos": 154, "evidencias": 12669,
-                      "embeddings": "ollama", "modelo_embeddings": "mxbai-embed-large" },
-  "llm": { "proveedor": "ollama", "modelo": "llama3.1:8b", "temperatura": 0.0 }
-}
-```
+Debe mostrar el estado de las colecciones en `ChromaDB` (`iso_requisitos` indexados y
+`471` fragmentos de `evidencias` tras ingerir IPM) junto con el proveedor activo (`ollama` o
+`gemini`) y su modelo configurado.
 
 ---
 
 ## 5. Estructura de datos generada
 
-`data/` es la única carpeta que el sistema escribe. Todo lo demás es código.
+`data/` es la única carpeta que el sistema escribe durante su operación.
 
-```
+```text
 data/
-├── seed/iso_fragments/          # (entradas) JSON de las 3 normas — NO se regenera
+├── seed/iso_fragments/          # (entradas) JSON de las 3 normas; no se regenera
 │   ├── ISO 45001_2018_fragmentos.json
 │   ├── UNE-EN ISO 14001_2015_fragmentos.json
 │   └── UNE-EN ISO 9001 2015_fragmentos.json
 ├── seed/arbol_oficial.json      # árbol canónico de cláusulas extraído de los PDF oficiales
 ├── storage/
 │   ├── chroma/                  # base vectorial persistente (2 colecciones)
-│   │   ├── iso_requisitos/      #   154 unidades exigibles
-│   │   └── evidencias/          #   12 669 fragmentos del corpus
+│   │   ├── iso_requisitos/      #   unidades exigibles de las 3 normas (R-02)
+│   │   └── evidencias/          #   471 fragmentos del corpus IPM
 │   └── cache/
 ├── catalog/
-│   ├── catalogo_evidencias.json # inventario del corpus ingerido (273 registros)
+│   ├── catalogo_evidencias.json # inventario del corpus ingerido (30 registros IPM)
 │   └── exclusiones.json         # documentos retirados del diagnóstico (persistente)
 ├── evidencias_manuales/         # evidencia registrada a mano (auditable en disco)
 └── reports/                     # informes exportados
@@ -258,20 +261,19 @@ data/
 # Reinicio total de la base vectorial (se reconstruye con `ingesta`)
 Remove-Item -Recurse -Force data\storage\chroma
 Remove-Item -Force data\catalog\catalogo_evidencias.json
-Remove-Item -Force data\catalog\exclusiones.json   # si se quieren revocar las exclusiones
+Remove-Item -Force data\catalog\exclusiones.json   # opcional: revocar exclusiones
 python run.py ingesta
 ```
 
-> `exclusiones.json` **no** se borra al reindexar: es justamente lo que hace que una
-> ingesta completa respete los documentos que el auditor retiró.
+> `exclusiones.json` **no** se borra al reindexar: hace que una ingesta completa respete
+> los documentos que el auditor retiró del alcance diagnóstico.
 
 ### 5.2 Catálogo documental
 
-`data/catalog/catalogo_evidencias.json` es el inventario de lo ingerido: un registro por
-documento con ruta, hash SHA-256, tipo, ámbitos y número de fragmentos. Cada registro
-lleva además dos identificadores derivados de la ruta —`id` (12 hexadecimales, seguro en
-una URL) y `clave` (legible, `nombre#resumen`)— porque el corpus contiene 17 pares de
-documentos **homónimos** y el nombre no basta para distinguirlos.
+`data/catalog/catalogo_evidencias.json` registra cada documento con su ruta, huella
+`sha256` (12 hexadecimales, regla `R-04`), tipo documental, ámbitos y número de
+fragmentos. Cada registro incluye `id` y `clave` (`nombre#resumen`) para distinguir con
+precisión documentos incluso si existen nombres homónimos.
 
 ```powershell
 python -c "import json;from pathlib import Path;c=json.loads(Path('data/catalog/catalogo_evidencias.json').read_text(encoding='utf-8'));print(c['documentos_ok'],'ok /',c['documentos_fallidos'],'fallidos')"
@@ -279,121 +281,84 @@ python -c "import json;from pathlib import Path;c=json.loads(Path('data/catalog/
 
 ### 5.2b Exclusiones persistentes
 
-`data/catalog/exclusiones.json` guarda los documentos retirados del diagnóstico. Cada
-entrada conserva la `clave`, el `id`, la ruta, el motivo, la fecha y una **copia congelada
-de los metadatos** que tenía el documento al excluirlo, de modo que al reincorporarlo
-recupera la clasificación que el auditor había corregido:
-
-```json
-{
-  "documentos": [
-    {
-      "id": "2cab97bd9138",
-      "clave": "1. Organigrama.docx#2cab97",
-      "documento": "1. Organigrama.docx",
-      "ruta": "C:\\…\\1. Organigrama.docx",
-      "excluido": "2026-10-22T11:20:00",
-      "motivo": "duplicado del manual de calidad",
-      "metadatos": { "tipo_documento": "documento", "ambitos": ["calidad"], "chunks": 1, "…": "…" }
-    }
-  ],
-  "actualizado": "2026-10-22T11:20:00"
-}
-```
-
-`Pipeline.ingerir` lee ese archivo y omite las rutas excluidas, así que volver a procesar
-el corpus entero **no resucita** un documento retirado. El archivo original nunca se
-borra: excluir no es dar de baja.
+`data/catalog/exclusiones.json` conserva la `clave`, el `id`, la ruta, el motivo, la fecha
+y una **copia congelada de los metadatos** que tenía el documento al excluirlo, de modo que
+al reincorporarlo recupera su clasificación. `Pipeline.ingerir` omite las rutas excluidas
+sin borrar el archivo original en disco.
 
 ### 5.3 Árbol canónico de cláusulas
 
-`data/seed/arbol_oficial.json` contiene, para cada norma, la lista de cláusulas con su
-título oficial y la ruta del PDF de origen. Es la referencia contra la que se valida la
-atribución de cláusulas (comprobación **F** de la coherencia).
-
-Se regenera desde los PDF oficiales:
-
-```powershell
-python scripts\generar_arbol_oficial.py
-```
-
-Si el archivo no está, la comprobación F se omite (no falla) y el resto del sistema
-funciona con normalidad.
+`data/seed/arbol_oficial.json` contiene el índice de cláusulas y títulos extraído de los
+PDF oficiales. Es la referencia de la comprobación **F** de coherencia y puede
+regenerarse con `python scripts\generar_arbol_oficial.py`.
 
 ### 5.4 Evidencia registrada a mano
 
-`data/evidencias_manuales/` guarda el archivo de cada evidencia registrada a mano: el
-texto pegado se materializa como `.txt` y el archivo subido se copia tal cual. El
-motivo es auditable: **una evidencia que no existe en ningún archivo no es evidencia**,
-el sistema tiene que poder citarla, reindexarla y mostrar su origen.
-
-La carpeta no se borra al reindexar el corpus: la ingesta completa recrea la colección
-vectorial, pero `Pipeline.ingerir` reindexa al final la evidencia manual que hubiera.
+`data/evidencias_manuales/` materializa cada evidencia registrada manualmente (`.txt` para
+texto pegado o copia del archivo subido). La ingesta es incremental y `Pipeline.ingerir`
+la reindexa automáticamente al terminar una corrida completa.
 
 ---
 
 ## 6. Ejecución: flujo completo
 
-Orden recomendado para una corrida limpia. Los pasos 1–3 no necesitan el LLM; del 4 en
-adelante sí.
+Orden recomendado para una corrida limpia. Los pasos 1 a 3b no necesitan el LLM; del paso 4
+en adelante sí.
 
-### Paso 0 — Verificar Ollama
+### Paso 0: Verificar Ollama
 
 ```powershell
 ollama list
 ```
 
-### Paso 1 — Ingesta del corpus
+### Paso 1: Ingesta del corpus piloto IPM
 
 ```powershell
 python run.py ingesta
 ```
 
-- Extrae, limpia, segmenta y vectoriza los 273 documentos.
-- Recrea las colecciones `evidencias` (12 669 fragmentos) e `iso_requisitos` (154).
-- Escribe `data/catalog/catalogo_evidencias.json`.
-- **Duración medida: ≈ 322 s** (5–6 min).
+- Extrae (nativo por defecto o `Docling` si se configura `EXTRACTOR_ENGINE`), limpia texto
+  y tablas ruidosas, segmenta y vectoriza los `30` documentos de IPM.
+- Recrea las colecciones `evidencias` (`471` fragmentos) e `iso_requisitos`.
+- Escribe `data/catalog/catalogo_evidencias.json` (`30` ok, `0` fallidos).
+- **Duración verificada en Fase 3.4:** `75,0 s` con `motor="nativo"` y `mxbai-embed-large`.
 
 Variantes:
 
 ```powershell
-python run.py ingesta --limite 20                 # prueba rápida con 20 documentos
+python run.py ingesta --limite 10                 # prueba rápida con 10 documentos
 python run.py ingesta --ruta "D:\mi\corpus"       # otro corpus
-python run.py ingesta --extensiones .pdf .docx     # sólo certain extensiones
+python run.py ingesta --extensiones .pdf .docx     # solo ciertas extensiones
 ```
 
-> ⚠️ **No abra la base vectorial desde otro proceso mientras corre la ingesta.** La
-> colección queda invalidada y la corrida muere con `NotFoundError`. Ver §10.3.
+> **Importante:** no abra la base vectorial desde otro proceso mientras corre la ingesta.
+> La colección queda invalidada y ChromaDB lanza `NotFoundError`. Ver §10.2.
 
-### Paso 2 — Comprobar el estado
+### Paso 2: Comprobar el estado
 
 ```powershell
 python run.py estado
 ```
 
-Debe mostrar `requisitos: 154`, `evidencias: 12669`, `catalogo: 272`.
+Debe mostrar `471` fragmentos en `evidencias`, `30` documentos en el catálogo IPM y el
+proveedor LLM activo.
 
-### Paso 3 — Verificar la coherencia de la atribución de cláusulas
+### Paso 3: Verificar la coherencia de la atribución de cláusulas
 
 ```powershell
 python scripts\medir_coherencia.py
 ```
 
 Re-deriva de forma independiente los anclajes de cada requisito sobre el documento
-continuo y comprueba el re-anclaje, los encabezados, la numeración, la cobertura y la
-unicidad de identificadores. Referencia actual: **874/874 → 100.0 %**, de las cuales
-**181/181** corresponden a la comprobación **F** (conformidad con el árbol oficial de las
-tres normas).
+continuo. Referencia verificada: **874/874 -> 100,0 %**, de las cuales **181/181**
+corresponden a la comprobación **F** (conformidad con el árbol oficial de las tres normas).
 
-### Paso 3b — Registrar evidencia que no viene del corpus
-
-Opcional, pero es el paso que explica por qué la ingesta completa (~6 min) no hay que
-repetir cada vez que llega un acta nueva.
+### Paso 3b: Registrar evidencia manual (incremental)
 
 ```powershell
-# Texto pegado (un acta, un correo, el acta de una reunión)
-python run.py evidencia --nombre "Acta de revisión por la dirección 2026-02" `
-                        --texto "La dirección revisó el sistema integrado de gestión…" `
+# Texto pegado
+python run.py evidencia --nombre "Acta de revisión por la dirección 2026-08" `
+                        --texto "La dirección de IPM revisó el sistema integrado de gestión..." `
                         --ambitos calidad integral --tipo acta
 
 # Archivo suelto (PDF, DOCX, XLSX, XLS, TXT)
@@ -401,197 +366,147 @@ python run.py evidencia --archivo "D:\evidencias\informe-ambiental.pdf" --ambito
 
 # Inventario y baja
 python run.py evidencia --listar
-python run.py evidencia --listar --origen corpus      # sólo el corpus
-python run.py evidencia --eliminar "Acta de revisión por la dirección 2026-02.txt"
+python run.py evidencia --listar --origen corpus      # solo el corpus
+python run.py evidencia --eliminar "Acta de revisión por la dirección 2026-08.txt"
 ```
 
-Lo que hace y lo que **no** hace:
+### Paso 3c: Corregir la clasificación del corpus
 
-| Aspecto | Comportamiento |
-|---|---|
-| Indexado | **Incremental**: añade los fragmentos del documento; la colección de evidencias **no** se recrea |
-| Materialización | el texto se guarda como `.txt` en `data/evidencias_manuales/`; el archivo se copia tal cual |
-| Metadatos | los decide quien registra (ámbito, tipo documental, organización, código); si no, se infieren del nombre y del texto |
-| Colisión con el corpus | si el nombre ya existe en el corpus, se registra como «… (manual)» |
-| Re-registro | con el mismo nombre **actualiza** la evidencia (idempotente, no duplica) |
-| Ingesta completa posterior | la evidencia manual se **reindexa automáticamente** al terminar |
-| Baja | borra los fragmentos, la entrada del catálogo y el archivo; el corpus nunca se borra desde la interfaz |
-
-En la interfaz web (pestaña **📥 Evidencia**) hay además un cuadro de
-**comprobación de recuperabilidad**: antes de lanzar el diagnóstico, se consulta el
-índice y se verifica que el fragmento de la evidencia aparece entre los recuperados. Si
-no aparece, el LLM no podrá citarla.
-
-### Paso 3c — Corregir la clasificación del corpus
-
-La clasificación de ámbitos, tipo documental, organización y código se infiere del nombre
-y del texto. Con 272 documentos reales hay inferencias que fallan, y rehacer la ingesta
-para arreglar una etiqueta cuesta ~6 minutos y 12 669 fragmentos. Estas cuatro
-operaciones son **quirúrgicas**: tocan un solo documento.
+Estas cuatro operaciones son puntuales y actualizan un solo documento sin rehacer toda la
+ingesta:
 
 ```powershell
 # 1) Localizar el documento y su id
 python run.py evidencia --listar --origen corpus
 
 # 2) Corregir la clasificación (los campos no indicados se conservan)
-python run.py evidencia --documento 2cab97bd9138 --ambitos calidad --tipo documento `
-                        --organizacion "CIL ONG" --codigo "SIG-ORG-01"
+python run.py evidencia --documento 000e4a2e8f2e --ambitos calidad --tipo manual `
+                        --organizacion "Industrias Poliméricas Miranda, C.A." --codigo "DOC-DIR-01"
 
-# 3) Releer el archivo (p. ej. tras corregir el .docx) conservando la clasificación
-python run.py evidencia --reindexar 2cab97bd9138
+# 3) Releer el archivo origen conservando la clasificación
+python run.py evidencia --reindexar 000e4a2e8f2e
 
 # 4) Retirar del diagnóstico sin borrar el archivo, y devolverlo después
-python run.py evidencia --excluir 2cab97bd9138 --motivo "duplicado del manual de calidad"
-python run.py evidencia --reincorporar 2cab97bd9138
+python run.py evidencia --excluir 000e4a2e8f2e --motivo "en revisión"
+python run.py evidencia --reincorporar 000e4a2e8f2e
 ```
 
-| Operación | Efecto en el índice | Efecto en el catálogo | Archivo en disco |
-|---|---|---|---|
-| Corregir clasificación | reindexa **sólo** ese documento | actualiza los campos indicados | intacto |
-| Reindexar | sustituye sus fragmentos | actualiza hash y recuento; conserva la clasificación | intacto |
-| Excluir | elimina sus fragmentos | lo saca del catálogo y lo anota en `exclusiones.json` | **se conserva** |
-| Reincorporar | vuelve a indexarlo | vuelve al catálogo con la clasificación congelada | intacto |
-| Dar de baja (sólo manual) | elimina sus fragmentos | lo saca del catálogo | **se borra** |
+Todas las operaciones aceptan el `id`, la `clave` (`nombre#resumen`) o el nombre único del
+documento. Si existen homónimos, el sistema rechaza el nombre ambiguo y lista los `id`
+candidatos.
 
-Todas las operaciones aceptan el `id`, la `clave` (`nombre#resumen`) o el nombre del
-documento. **Si el nombre es ambiguo, la orden falla** y devuelve los candidatos: el
-corpus tiene 17 pares de documentos homónimos y elegir uno al azar sería peor que
-negarse.
-
-```text
-Hay 2 documentos llamados 'Revisión por la Dirección_CIL ONG.docx'.
-Indique el id de uno de ellos: … [74ca3ecc2aa2], … [ab16fe9afa85]
-```
-
-**La exclusión persiste.** Se guarda en `data/catalog/exclusiones.json` y
-`Pipeline.ingerir` la respeta: una ingesta completa no devuelve al índice un documento
-que el auditor retiró. Para revocarla, `--reincorporar` o borrar la entrada del archivo.
-
-### Paso 4 — Diagnóstico de cumplimiento
+### Paso 4: Diagnóstico de cumplimiento
 
 ```powershell
-python run.py diagnostico --limite 10 --organizacion "METUNIMET"
+python run.py diagnostico --limite 5 --organizacion "Industrias Poliméricas Miranda, C.A. (IPM)"
 ```
 
-Ejecuta requisito por requisito: recuperación → prompt → LLM → verificación de citas.
-Imprime el veredicto por requisito, la tasa de cumplimiento, la trazabilidad verificada y
-la latencia media, y exporta `diagnostico_<timestamp>.{csv,json,html}`.
+Ejecuta requisito por requisito: recuperación -> *prompt* -> LLM -> verificación de citas
+(`R-01`). Imprime el veredicto por requisito, la tasa de cumplimiento, la trazabilidad
+verificada y la latencia media, y exporta `diagnostico_<timestamp>.{csv,json,html}`.
 
-Opciones:
+Opciones adicionales:
 
 ```powershell
-python run.py diagnostico --normas ISO45001            # sólo una norma
-python run.py diagnostico --ambitos calidad ambiente     # sólo dos ámbitos
-python run.py diagnostico --top-k 8                     # más evidencia por requisito
-python run.py diagnostico --sin-resumen                 # sin el resumen ejecutivo
-python run.py diagnostico --proveedor openai --modelo gpt-4o-mini
+python run.py diagnostico --normas ISO45001               # solo una norma
+python run.py diagnostico --ambitos calidad ambiente        # solo dos ámbitos
+python run.py diagnostico --top-k 5                       # fragmentos por requisito
+python run.py diagnostico --sin-resumen                   # sin resumen ejecutivo
+python run.py diagnostico --proveedor gemini --modelo gemini-3.5-flash-lite
 ```
 
-Sólo la matriz de trazabilidad, sin generar informe:
+Solo la matriz de trazabilidad:
 
 ```powershell
-python run.py matriz --limite 20
+python run.py matriz --limite 10
 ```
 
-### Paso 5 — Matriz de indicadores (KPI)
+### Paso 5: Matriz de indicadores (`29` KPIs curados)
 
 ```powershell
 python run.py kpis
 ```
 
-Genera `matriz_kpis.csv` / `.json` con 37 indicadores y su análisis de consistencia
-(redundancias potenciales, cobertura por norma y ámbito, frecuencias).
+Genera `matriz_kpis.csv` y `matriz_kpis.json` con los **29 KPIs curados** aprobados en la
+Fase 3.2 (`25` operacionales y estratégicos de `DOC-DIR-03.xlsx`: `9` Calidad, `8`
+Ambiente, `8` SST; más `4` transversales de gobernanza `SIG-G01` a `SIG-G04`) junto con los
+indicadores normativos derivados de `9.1` y el análisis de consistencia.
 
-### Paso 6 — Métricas de recuperación sobre el gold set
+### Paso 6: Métricas de recuperación sobre el conjunto de referencia (Fase 4)
 
 ```powershell
 python run.py metricas --k 5
 ```
 
-Reporta P@k, R@k, MRR y nDCG en dos niveles: **fragmento** (lo que devuelve Chroma) y
-**documento** (lo que se cita como evidencia). Referencia actual @5:
-P 0.230 / R 0.325 / MRR 0.266 / nDCG 0.333 (fragmento) y
-P 0.213 / R 0.325 / MRR 0.268 / nDCG 0.327 (documento).
+Evalúa `P@k`, `R@k`, `MRR` y `nDCG` en los niveles de **fragmento** y **documento** sobre
+los `20` casos de referencia de IPM definidos en `mvp_sig/evaluation/goldset.py`. Esta
+corrida comparativa completa sobre IPM pertenece a la **Fase 4** del cronograma.
 
-### Paso 7 — Experimentos de recuperación
+### Paso 7: Experimentos comparativos reservados para la Fase 4
+
+1. **Sensibilidad a `k` y recuperación híbrida:**
 
 ```powershell
 python scripts\experimento_recuperacion.py
 python scripts\experimento_recuperacion.py --k 5 10 20 50 100
 ```
 
-Sensibilidad de la recuperación al número de fragmentos y comparación de la recuperación
-densa frente a la híbrida (fusión RRF).
-
-### Paso 7b — Base de datos vectorial: latencia y filtrado (fase 3.3.a)
+2. **Base de datos vectorial (`ChromaDB` vs. `Qdrant`):**
 
 ```powershell
 python scripts\experimento_bd_vectorial.py
 ```
 
-Mide la latencia de consulta (media, p50, p95) de ChromaDB y Qdrant sobre los mismos
-12 669 vectores, con y sin filtro por metadatos, y calcula el solapamiento de resultados
-entre ambos motores. Escribe `data/reports/experimento_bd_vectorial.json`.
+Requiere `qdrant-client` (opcional: `pip install qdrant-client`). Sin él, mide únicamente
+`ChromaDB` y lo deja declarado en `data/reports/experimento_bd_vectorial.json`.
 
-> Requiere `qdrant-client` (opcional): `pip install qdrant-client`. Sin él, el script mide
-> sólo ChromaDB y lo declara en el informe.
-
-### Paso 7c — Modelos de embeddings (fase 4.1)
+3. **Modelos de *embeddings* (`mxbai-embed-large` vs. `nomic-embed-text` vs. `bge-m3`):**
 
 ```powershell
 python scripts\experimento_embeddings.py
 ```
 
-Reindexa el corpus con un modelo de embeddings alternativo (`nomic-embed-text`, multilingüe)
-en una base temporal y compara los indicadores de recuperación con los del modelo en
-producción (`mxbai-embed-large`). Escribe `data/reports/experimento_embeddings.json`.
+Reindexa los fragmentos en una base temporal sin tocar `data/storage/chroma` y escribe
+`data/reports/experimento_embeddings.json`. Requiere descargar los modelos candidatos en
+Ollama (`ollama pull nomic-embed-text` y `ollama pull bge-m3`).
 
-> Requiere el modelo alternativo descargado: `ollama pull nomic-embed-text`.
-> Tarda ≈ 25 min (reindexa 12 669 fragmentos) y no toca la base de producción.
-
-### Paso 8 — Benchmarking de modelos
+### Paso 8: Benchmarking de modelos (infraestructura lista para Fase 4)
 
 ```powershell
-python run.py benchmark --modelos ollama/llama3.1:8b ollama/llama3.2:latest --limite 5
+python run.py benchmark --modelos ollama/llama3.1:8b gemini/gemini-3.5-flash-lite --limite 5
 ```
 
-Compara motores sobre el mismo conjunto de requisitos en veredicto, trazabilidad
-verificada, latencia, tokens y coste. Escribe `benchmark.csv`, `benchmark.md` y
-`benchmark.json`, y además `costo_efectividad.md`: el cuadro que responde la pregunta de
-investigación nº 4 del anteproyecto («¿cuál es el modelo más costo-efectivo?»), con el
-precio de referencia de cada modelo y el coste estimado de un diagnóstico completo
-(154 requisitos).
+Compara motores sobre los mismos requisitos en cumplimiento, trazabilidad verificada,
+latencia, consumo de tokens y coste estimado. Escribe `benchmark.csv`, `benchmark.md`,
+`benchmark.json` y `costo_efectividad.md` (con disponibilidad regional en Venezuela).
 
-Para ejecutar **la comparativa completa del anteproyecto** (los siete modelos nombrados en
-la fase 3.3.c más los dos abiertos del MVP):
+Ejemplo incluyendo el catálogo completo de referencia:
 
 ```powershell
 python run.py benchmark --limite 5 --modelos `
   ollama/llama3.1:8b ollama/llama3.2 ollama/gpt-oss:120b-cloud `
   ollama/deepseek-v3 ollama/mistral-large `
+  gemini/gemini-3.5-flash-lite `
   openai/gpt-4o-mini openai/gpt-4o `
-  anthropic/claude-3-5-sonnet-latest anthropic/claude-3-5-opus-latest
+  anthropic/claude-3-5-sonnet-latest anthropic/claude-3-opus-20240229
 ```
 
-Los modelos que no pueden ejecutarse en la máquina se declaran como tales, con el motivo
-(`falta la clave de API`, `el modelo no está instalado en Ollama`) y su coste **estimado**
-a partir del consumo de tokens medido en local.
+Los modelos no ejecutables por hardware, clave o restricción regional en Venezuela se
+reportan explícitamente con su motivo y su estimación teórica de coste.
 
-### Paso 8b — Orquestador n8n (fase 3.4.b)
+### Paso 8b: Orquestador `n8n` (Fase 3.4.b)
 
 ```powershell
-python run.py n8n                          # estado del flujo y del webhook
+python run.py n8n                          # valida el flujo exportable y el webhook
 python run.py diagnostico --notificar-n8n  # publica el informe en N8N_WEBHOOK
 ```
 
-El flujo importable está en `workflows/diagnostico_sig_n8n.json`: en n8n, «Workflows →
-Import from File». El flujo es el que **conduce** el diagnóstico (recibe un webhook,
-llama a `POST /diagnostico` de la API del MVP y ramifica por veredicto). A la inversa,
-`--notificar-n8n` hace que el MVP publique el informe terminado en `N8N_WEBHOOK` para
-encadenar pasos posteriores. La notificación es *best-effort*: si el orquestador no
-responde, el diagnóstico no se pierde.
+El flujo importable de cinco nodos reside en `workflows/diagnostico_sig_n8n.json` (en
+`n8n`: "Workflows -> Import from File"). El flujo recibe una petición por *webhook*,
+invoca `POST /diagnostico` y enruta según el veredicto (`R-03`: alerta de no conformidad si
+existe algún `NO_CUMPLE`, revisión si existen `CUMPLE_PARCIAL` o consolidación de informe).
 
-### Paso 9 — Levantar los servicios
+### Paso 9: Levantar los servicios
 
 ```powershell
 python run.py api --puerto 8000     # API en http://127.0.0.1:8000/docs
@@ -606,16 +521,15 @@ python run.py ui  --puerto 8501     # interfaz en http://127.0.0.1:8501
 
 | Aspecto | Valor |
 |---|---|
-| Total de pruebas | **346** |
-| Duración | ~30 s |
-| Requiere Ollama | **no** |
-| Requiere red | **no** |
-| Requiere el corpus real | **no** (una prueba se salta si el catálogo no existe) |
-| Escribe en `data/` | **no** — Chroma, el catálogo y la carpeta de manuales van a `tmp_path` |
+| Total de pruebas | **359** |
+| Duración | ~24 s |
+| Requiere Ollama | **No** |
+| Requiere red o API key | **No** |
+| Requiere el corpus real | **No** (la verificación de IPM valida si la carpeta existe) |
+| Escribe en `data/` | **No**; Chroma, el catálogo y manuales se aíslan en `tmp_path` |
 
-La suite usa **embeddings deterministas de respaldo** (`HashEmbeddings`) y un
-**proveedor de lenguaje simulado** (`LLMFalso`), definidos en `tests/conftest.py`. Por eso
-es reproducible y no depende de que Ollama esté encendido.
+La suite emplea **embeddings deterministas de respaldo** (`HashEmbeddings`) y un
+**proveedor de lenguaje simulado** (`LLMFalso`) definidos en `tests/conftest.py`.
 
 ### 7.2 Comandos
 
@@ -626,102 +540,44 @@ python -m pytest
 # Con detalle de cada prueba
 python -m pytest -v
 
-# Sólo un archivo
+# Solo un archivo
 python -m pytest tests\test_requirements.py -v
 
-# Sólo una clase
-python -m pytest tests\test_requirements.py::TestCasosLimite -v
-
-# Sólo una prueba
+# Solo una clase o prueba
 python -m pytest tests\test_engine.py::TestVerificacionDeCitas::test_cita_inventada_degrada_el_veredicto -v
 
 # Por nombre (subcadena)
-python -m pytest -k "coherencia"
-
-# Listar sin ejecutar
-python -m pytest --collect-only -q
-
-# Parar en el primer fallo y reintentar sólo los que fallaron
-python -m pytest -x
-python -m pytest --lf
-
-# Ver los 10 más lentos
-python -m pytest --durations=10
+python -m pytest -k "gemini"
 ```
 
-`pytest.ini` ya define `addopts = -q --strict-markers` y filtra los `DeprecationWarning`
-y `UserWarning` de las dependencias.
-
-### 7.3 Qué cubre cada archivo
+### 7.3 Qué cubre cada archivo (`359` pruebas en total)
 
 | Archivo | Pruebas | Cobertura |
-|---|---|---|
-| `tests/test_requirements.py` | 29 | Detección de cláusulas: sub-numeración, referencias cruzadas, títulos de anexo, enumeraciones pegadas, acrónimos, títulos anunciados por dos puntos, palabras partidas por el PDF, listas numeradas, NOTA, diagnóstico de rechazos. Segmentación, corpus de requisitos y coherencia. |
-| `tests/test_text.py` | 26 | Normalización (acentos, mayúsculas), limpieza de ruido ISO, similitud, `contiene_frase` (base de la verificación de citas) y división de oraciones. |
-| `tests/test_api.py` | 27 | Endpoints básicos, `VectorStore`, contrato del esquema de respuesta y diagnóstico end-to-end con pipeline simulado. |
-| `tests/test_kpis_y_metricas.py` | 25 | Catálogo y matriz de KPIs, gold set (incluye que los documentos esperados existan en el corpus real), métricas de recuperación en los dos niveles y acuerdo inter-modelo. |
-| `tests/test_edicion_corpus.py` | 36 | Edición del corpus: `id`/`clave` frente a homónimos, resolución de referencias (incluido el rechazo de nombres ambiguos), inventario, exclusión persistente frente a la ingesta completa, reincorporación con los metadatos congelados, corrección de metadatos sin perder los campos no indicados, reindexado de un archivo modificado y endpoints REST. |
-| `tests/test_evidencia_manual.py` | 35 | Registro de evidencia manual: materialización del archivo, idempotencia, colisión de nombres con el corpus, **no recreación de la colección**, aislamiento entre documentos homónimos, baja selectiva, conservación tras la ingesta completa y endpoints REST. |
-| `tests/test_ingestion.py` | 23 | Extractores PDF/DOCX/XLSX/XLS/TXT, `sniff_mime`, diagnóstico de contenedores OLE2, clasificación de ámbitos y catálogos. |
-| `tests/test_llm_provider.py` | 21 | Parseo de JSON del LLM, estructura de la respuesta y los cuatro proveedores (Ollama, OpenAI, Anthropic, OpenRouter). |
-| `tests/test_arbol_oficial.py` | 24 | Árbol canónico de las tres normas: extracción, carga, coincidencia de títulos y **comprobación F** de conformidad con las versiones oficiales. |
-| `tests/test_n8n.py` | 15 | Integración con el orquestador n8n: notificación *best-effort*, payload del diagnóstico y validación del flujo exportable. |
-| `tests/test_cleaner.py` | 17 | Limpieza de documentos, segmentación en bloques, verificación y pre-limpieza de citas. |
-| `tests/test_costos.py` | 17 | Modelo de costes, cuadro de costo-efectividad (medición vs estimación) y motivos de indisponibilidad. |
-| `tests/test_engine.py` | 14 | **Verificación de citas** (alucinación → degradación del veredicto), robustez del motor, corrida completa y métricas. |
-| `tests/test_resiliencia.py` | 14 | Normalización de URL, sesión persistente, reintentos, volcado incremental y **aislamiento del catálogo**. |
-| `tests/test_traceability.py` | 9 | Filas de la matriz y exportaciones CSV/JSON/HTML. |
-| `tests/test_benchmark.py` | 7 | Corrida del benchmark y exportaciones. |
-| `tests/test_ui_y_prompts.py` | 7 | Contrato de los prompts del auditor e interfaz de Streamlit. |
+|---|---:|---|
+| `tests/test_edicion_corpus.py` | 36 | Edición del corpus: `id`/`clave` frente a homónimos, resolución de referencias, exclusión persistente, reincorporación, corrección de metadatos, reindexado y API REST |
+| `tests/test_evidencia_manual.py` | 35 | Registro de evidencia manual: materialización, idempotencia, colisión de nombres, indexación incremental, baja selectiva y API REST |
+| `tests/test_requirements.py` | 29 | Detección de cláusulas, casos límite, segmentación, corpus de requisitos y coherencia interna |
+| `tests/test_api.py` | 27 | Endpoints básicos, `VectorStore`, esquema de respuesta y diagnóstico end-to-end simulado |
+| `tests/test_kpis_y_metricas.py` | 27 | Catálogo curado de 29 KPIs (incl. SST bajo `9.1.1` y base `1.000.000`), `goldset.py` de 20 casos IPM, métricas de recuperación y acuerdo inter-modelo |
+| `tests/test_ingestion.py` | 26 | Extractores PDF/DOCX/XLSX/XLS/TXT, `Docling` simulado y opcional, `sniff_mime`, clasificación IPM por prefijos y catálogos |
+| `tests/test_text.py` | 26 | Normalización, limpieza de ruido ISO, similitud, `contiene_frase` y división de oraciones |
+| `tests/test_arbol_oficial.py` | 24 | Árbol canónico de las tres normas y comprobación `F` de conformidad con los PDF oficiales |
+| `tests/test_llm_provider.py` | 24 | Parseo JSON, `GeminiProvider` (filtrado de pensamientos y tokens), Ollama, OpenAI, Anthropic y OpenRouter |
+| `tests/test_costos.py` | 20 | Modelo de costes, 12 referencias (`Gemini 3.5 Flash-Lite`, `Claude 3 Opus`, serie 2.5 histórica), disponibilidad regional VE y motivos |
+| `tests/test_cleaner.py` | 18 | Limpieza de documentos, eliminación de tablas ruidosas, segmentación y pre-limpieza de citas |
+| `tests/test_n8n.py` | 16 | Integración `n8n`, notificación *best-effort*, payload de diagnóstico y validación de los 5 nodos del flujo exportable |
+| `tests/test_engine.py` | 14 | Verificación de citas (`R-01`, alucinación -> degradación), robustez del motor y métricas |
+| `tests/test_resiliencia.py` | 14 | Normalización de URL, sesión persistente, reintentos, volcado incremental y aislamiento del catálogo |
+| `tests/test_traceability.py` | 9 | Filas de la matriz y exportaciones CSV/JSON/HTML |
+| `tests/test_benchmark.py` | 7 | Corrida de comparación de modelos y exportaciones |
+| `tests/test_ui_y_prompts.py` | 7 | Contrato de los *prompts* del auditor y controles visibles de Streamlit |
 
-### 7.4 Las tres pruebas que sostienen el aporte metodológico
+### 7.4 Pruebas clave del aporte metodológico
 
 ```powershell
 python -m pytest tests\test_engine.py::TestVerificacionDeCitas -v
 python -m pytest tests\test_requirements.py::TestCoherencia -v
 python -m pytest tests\test_resiliencia.py::TestAislamientoDelCatalogo -v
-```
-
-1. **`TestVerificacionDeCitas`** — comprueba que una cita inexistente degrada el
-   veredicto (`CUMPLE` → `CUMPLE_PARCIAL`, confianza ≤ 0.40) y que una cita real lo
-   sostiene.
-2. **`TestCoherencia`** — verifica que la atribución de cláusulas sea internamente
-   consistente (re-anclaje, encabezados, numeración, cobertura, identificadores únicos).
-3. **`TestAislamientoDelCatalogo`** — falla si una prueba sobrescribe
-   `data/catalog/catalogo_evidencias.json`. Existe porque una versión anterior del
-   código escribía el catálogo real desde las pruebas y destruía el inventario del
-   corpus ingerido.
-
-### 7.5 Cobertura de código (opcional)
-
-`pytest-cov` no viene en `requirements.txt` porque es una herramienta de desarrollo:
-
-```powershell
-pip install pytest-cov
-python -m pytest --cov=mvp_sig --cov-report=term-missing
-python -m pytest --cov=mvp_sig --cov-report=html     # informe en htmlcov/index.html
-```
-
-### 7.6 Escribir una prueba nueva
-
-1. Localice la clase de pruebas del módulo correspondiente en `tests/`.
-2. Use los fixtures ya definidos en `tests/conftest.py`:
-
-   | Fixture | Qué aporta |
-   |---|---|
-   | `store` | ChromaDB temporal con embeddings hash (`tmp_path/chroma`) |
-   | `store_con_evidencias` | el mismo store con 2 documentos de evidencia |
-   | `llm` | proveedor de lenguaje simulado, con `llm.llamadas` para inspeccionar los prompts |
-   | `embeddings` | `HashEmbeddings` determinista |
-   | `requisitos_ejemplo` | dos requisitos normativos sintéticos |
-
-3. **Nunca** escriba en `data/`: use `tmp_path` para todo artefacto.
-4. Si la prueba necesita el corpus real, use `pytest.skip()` cuando no exista, como hace
-   `test_los_documentos_esperados_existen_en_el_corpus_real`.
-
-```powershell
-python -m pytest tests\test_nuevo.py -v
-python -m pytest --lf --tb=long     # reintentar los fallos con traza completa
 ```
 
 ---
@@ -734,59 +590,45 @@ python run.py api --host 127.0.0.1 --puerto 8000
 python -m uvicorn mvp_sig.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-Documentación interactiva: **http://127.0.0.1:8000/docs** (Swagger) y `/redoc`.
+Documentación interactiva: `http://127.0.0.1:8000/docs` (Swagger) y `/redoc`.
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/health` | comprobación de vida |
-| GET | `/estado` | estado de la base vectorial y del LLM |
-| GET | `/proveedores` | inventario de motores y su disponibilidad real |
-| GET | `/normas` | catálogo de normas soportadas |
-| GET | `/docs-json` | especificación OpenAPI |
-| GET | `/catalogo` | catálogo documental ingerido |
-| GET | `/requisitos` | requisitos indexados (filtro por norma/ámbito) |
-| POST | `/ingesta` | procesa e indexa un corpus |
-| GET | `/evidencias` | **inventario completo** (corpus + manual + excluidas) |
-| GET | `/evidencias/manuales` | sólo la evidencia registrada a mano |
-| POST | `/evidencias` | registra evidencia a partir de un texto pegado |
-| POST | `/evidencias/archivo` | registra evidencia a partir de un archivo (multipart) |
-| PUT | `/evidencias/{documento}` | corrige la clasificación de un documento y lo reindexa |
-| POST | `/evidencias/{documento}/reindexar` | relee el archivo origen conservando los metadatos |
-| POST | `/evidencias/{documento}/excluir` | retira el documento del diagnóstico (conserva el archivo) |
-| POST | `/evidencias/{documento}/reincorporar` | devuelve al diagnóstico un documento excluido |
-| DELETE | `/evidencias/{documento}` | da de baja una evidencia manual (borra el archivo) |
-| POST | `/diagnostico` | ejecuta el diagnóstico |
-| GET | `/diagnostico/ultimo` | último diagnóstico, en memoria |
-| GET | `/diagnostico/matriz.csv` | matriz de trazabilidad en CSV |
-| GET | `/diagnostico/informe.html` | informe autocontenido |
-| GET | `/diagnostico/informe.json` | informe en JSON |
-| GET | `/kpis` | matriz de indicadores + análisis de consistencia |
-| GET | `/metricas/recuperacion` | métricas del gold set (`?k=5`) |
-| GET | `/metricas/diagnostico` | métricas del último diagnóstico |
-| POST | `/benchmark` | comparación de modelos de lenguaje |
+| GET | `/health` | Comprobación de vida |
+| GET | `/estado` | Estado de la base vectorial y del LLM |
+| GET | `/proveedores` | Inventario de motores y su disponibilidad real |
+| GET | `/normas` | Catálogo de normas soportadas |
+| GET | `/docs-json` | Listado de rutas registradas |
+| GET | `/catalogo` | Catálogo documental ingerido |
+| GET | `/requisitos` | Requisitos indexados (filtro por `norma` / `ambito`) |
+| POST | `/ingesta` | Procesa e indexa un corpus |
+| GET | `/evidencias` | Inventario completo (`origen`, `q`, `incluir_excluidas`) |
+| GET | `/evidencias/manuales` | Solo evidencia registrada manualmente |
+| POST | `/evidencias` | Registra evidencia a partir de texto pegado |
+| POST | `/evidencias/archivo` | Registra evidencia a partir de archivo multipart |
+| PUT | `/evidencias/{documento}` | Corrige clasificación de un documento y lo reindexa |
+| POST | `/evidencias/{documento}/reindexar` | Relee el archivo origen conservando metadatos |
+| POST | `/evidencias/{documento}/excluir` | Retira el documento del diagnóstico sin borrar el archivo |
+| POST | `/evidencias/{documento}/reincorporar` | Devuelve al diagnóstico un documento excluido |
+| DELETE | `/evidencias/{documento}` | Da de baja una evidencia manual (borra el archivo) |
+| POST | `/diagnostico` | Ejecuta el diagnóstico |
+| GET | `/diagnostico/ultimo` | Último diagnóstico en memoria |
+| GET | `/diagnostico/matriz.csv` | Matriz de trazabilidad en CSV |
+| GET | `/diagnostico/informe.html` | Informe autocontenido |
+| GET | `/diagnostico/informe.json` | Informe en JSON |
+| GET | `/kpis` | Matriz de indicadores + análisis de consistencia |
+| GET | `/metricas/recuperacion` | Métricas de recuperación sobre el conjunto de referencia (`?k=5`) |
+| GET | `/metricas/diagnostico` | Métricas del último diagnóstico |
+| POST | `/benchmark` | Comparación de modelos de lenguaje |
 
-**El parámetro `{documento}` acepta tres formas:** el `id` corto (12 hexadecimales, seguro
-para URL), la `clave` legible (`nombre#resumen`, que hay que escapar como `%23`) o el
-nombre del documento **si es único**. Con un nombre ambiguo devuelve `404` con la lista
-de candidatos, no elige.
-
-`GET /evidencias` filtra por `origen` (`todos` · `corpus` · `manual`), por `q` (nombre,
-código u organización) y por `incluir_excluidas`, y devuelve un `resumen` con los
-contadores:
-
-```powershell
-Invoke-RestMethod "http://127.0.0.1:8000/evidencias?origen=corpus&q=organigrama" |
-  ConvertTo-Json -Depth 5
-```
-
-### 8.1 Ejemplos
+### 8.1 Ejemplos de consumo
 
 ```powershell
 # Estado
 Invoke-RestMethod http://127.0.0.1:8000/estado | ConvertTo-Json -Depth 4
 
-# Diagnóstico de 3 requisitos
-$body = @{ limite = 3; organizacion = "METUNIMET"; con_resumen = $false } | ConvertTo-Json
+# Diagnóstico de 2 requisitos para IPM con Gemini 3.5 Flash-Lite
+$body = @{ limite = 2; organizacion = "Industrias Poliméricas Miranda, C.A. (IPM)"; proveedor = "gemini"; modelo = "gemini-3.5-flash-lite"; con_resumen = $false } | ConvertTo-Json
 Invoke-RestMethod -Uri http://127.0.0.1:8000/diagnostico -Method Post `
   -ContentType "application/json" -Body $body | ConvertTo-Json -Depth 6
 
@@ -795,43 +637,6 @@ Invoke-RestMethod http://127.0.0.1:8000/kpis | ConvertTo-Json -Depth 4
 
 # Descargar la matriz de trazabilidad
 Invoke-WebRequest http://127.0.0.1:8000/diagnostico/matriz.csv -OutFile matriz.csv
-
-# Registrar evidencia a partir de un texto pegado
-$ev = @{ texto = "La dirección revisó el sistema integrado de gestión…"
-         nombre = "Acta de revisión 2026-02"; ambitos = @("calidad") } | ConvertTo-Json
-Invoke-RestMethod -Uri http://127.0.0.1:8000/evidencias -Method Post `
-  -ContentType "application/json" -Body $ev | ConvertTo-Json -Depth 4
-
-# Registrar evidencia a partir de un archivo
-Invoke-RestMethod -Uri http://127.0.0.1:8000/evidencias/archivo -Method Post `
-  -Form @{ archivo = Get-Item "D:\evidencias\informe.pdf"; ambitos = "ambiente" } |
-  ConvertTo-Json -Depth 4
-
-# Inventario y baja
-Invoke-RestMethod http://127.0.0.1:8000/evidencias | ConvertTo-Json -Depth 4
-Invoke-RestMethod -Uri http://127.0.0.1:8000/evidencias/"Acta de revisión 2026-02.txt" `
-  -Method Delete | ConvertTo-Json -Depth 4
-
-# Corregir la clasificación de un documento del corpus (por id)
-$meta = @{ ambitos = @("calidad"); tipo_documento = "documento"; codigo = "SIG-ORG-01" } |
-  ConvertTo-Json
-Invoke-RestMethod -Uri http://127.0.0.1:8000/evidencias/2cab97bd9138 -Method Put `
-  -ContentType "application/json" -Body $meta | ConvertTo-Json -Depth 4
-
-# Excluir del diagnóstico y reincorporar después
-$motivo = @{ motivo = "duplicado del manual de calidad" } | ConvertTo-Json
-Invoke-RestMethod -Uri http://127.0.0.1:8000/evidencias/2cab97bd9138/excluir -Method Post `
-  -ContentType "application/json" -Body $motivo | ConvertTo-Json -Depth 4
-Invoke-RestMethod -Uri http://127.0.0.1:8000/evidencias/2cab97bd9138/reincorporar -Method Post |
-  ConvertTo-Json -Depth 4
-```
-
-Con `curl`:
-
-```bash
-curl -X POST http://127.0.0.1:8000/diagnostico \
-  -H "Content-Type: application/json" \
-  -d '{"limite":3,"organizacion":"METUNIMET"}'
 ```
 
 ---
@@ -848,16 +653,16 @@ O directamente:
 python -m streamlit run mvp_sig\ui\app.py --server.port 8501
 ```
 
-Seis pestañas:
+Seis pestañas disponibles:
 
 | Pestaña | Contenido |
 |---|---|
-| **Diagnóstico** | selección de normas/ámbitos, ejecución y veredicto por requisito |
-| **Matriz de trazabilidad** | tabla requisito → evidencia verificada, con exportación |
-| **KPI** | matriz de indicadores por ámbito y análisis de consistencia |
-| **Evaluación** | métricas del gold set y benchmarking de modelos |
-| **Evidencia** | dos vistas: registrar evidencia manual (texto o archivo) y **editar el corpus** (inventario, corrección de metadatos, reindexado, exclusión y reincorporación) |
-| **Ingesta** | estado del corpus y reindexación |
+| **Diagnóstico** | Selección de normas/ámbitos, proveedor/modelo (`ollama`, `gemini`, etc.), ejecución y veredicto por requisito |
+| **Matriz de trazabilidad** | Tabla requisito -> evidencia verificada, con exportación CSV/JSON/HTML |
+| **KPI** | Matriz de 29 indicadores por ámbito y análisis de consistencia |
+| **Evaluación** | Métricas de recuperación sobre los 20 casos IPM y benchmarking de modelos |
+| **Evidencia** | Registro manual (texto o archivo) y edición del corpus (corrección de metadatos, reindexado, exclusión y reincorporación) |
+| **Ingesta** | Estado del corpus, selección de motor (`nativo` / `auto` / `docling`) y reindexación |
 
 ---
 
@@ -865,141 +670,48 @@ Seis pestañas:
 
 ### 10.1 La ingesta se detiene sin error aparente
 
-**Síntoma**: la consola se queda quieta durante minutos y parece colgada.
-
-**Causa**: `OLLAMA_URL` con `localhost` o `http://[::1]:11434`. En Windows, `localhost`
-resuelve primero a `::1` (IPv6); si Ollama sólo escucha en `127.0.0.1`, el SYN al IPv6 se
-descarta en silencio y el socket queda en `SYN_SENT` durante todo el periodo de reintento
-(~20 s por petición). Con los cientos de peticiones de la ingesta completa, esa espera se
-acumulaba en **horas** de tiempo muerto.
-
-**Solución**: usar el literal IPv4.
-
-```ini
-OLLAMA_URL=http://127.0.0.1:11434
-```
-
-`mvp_sig/utils/http.py` normaliza además cualquier URL con `localhost` y usa una sesión
-persistente (*keep-alive*). Aun así, conviene fijar la variable explícitamente.
+**Causa:** `OLLAMA_URL` configurado con `localhost` o `::1`. En Windows `localhost` resuelve
+primero a IPv6 y el intento queda en espera antes de pasar a IPv4.
+**Solución:** fijar `OLLAMA_URL=http://127.0.0.1:11434`. `mvp_sig/utils/http.py`
+normaliza además cualquier URL con `localhost` y reutiliza sesión *keep-alive*.
 
 ### 10.2 `NotFoundError` de ChromaDB durante la ingesta
 
-**Causa**: otro proceso abrió la base vectorial persistente mientras corría la ingesta.
-La colección queda invalidada.
+**Causa:** otro proceso abrió la base vectorial persistente mientras corría la ingesta.
+**Solución:** cerrar cualquier proceso que acceda a `data/storage/chroma` (API, UI de
+Streamlit o scripts secundarios) y volver a correr `python run.py ingesta`.
 
-**Solución**: cerrar cualquier proceso que use `data/storage/chroma` (otra API, la UI,
-un `python -c` explorando la base) y volver a ejecutar la ingesta.
+### 10.3 Caracteres extraños en la salida de consola
 
-### 10.3 Caracteres raros en la salida de consola
+**Solución:** definir `$env:PYTHONIOENCODING="utf-8"` en PowerShell (`run.py` ya
+reconfigura `stdout` a UTF-8 al iniciar).
 
-**Síntoma**: `┌`, `─` o las tildes aparecen como `╬┤┬á` o `?`.
+### 10.4 Error 404 o fallo de autenticación con Google Gemini API
 
-**Causa**: la consola de Windows usa `cp1252`.
+**Causa:** `GEMINI_API_KEY` vacía/inválida o uso de un identificador retirado para cuentas
+nuevas (por ejemplo `gemini-2.5-flash-lite` retorna HTTP 404 en cuentas nuevas desde
+diciembre de 2026).
+**Solución:** verificar que `.env` tenga `GEMINI_API_KEY` válida y `GEMINI_MODEL=gemini-3.5-flash-lite`,
+y comprobar disponibilidad ejecutando `python -c "from mvp_sig.llm.provider import crear_proveedor; p = crear_proveedor('gemini'); print(p.modelo, p.disponible())"`.
 
-**Solución**:
+### 10.5 Tiempos altos al activar `Docling`
 
-```powershell
-$env:PYTHONIOENCODING="utf-8"
-```
+**Causa:** la primera invocación de `EXTRACTOR_ENGINE=docling` carga en memoria modelos de
+*layout* y OCR.
+**Solución:** usar el valor por defecto `EXTRACTOR_ENGINE=nativo` para ingesta rápida en
+CPU (`75,0 s` para 30 documentos IPM) y activar `docling` únicamente en documentos
+complejos escaneados o con tablas multipágina.
 
-> Con rutas acentuadas pasadas como argumento, el problema es distinto: `argv` se
-> corrompe. Localice el fichero **dentro** de Python en lugar de pasarlo por la línea de
-> órdenes.
+### 10.6 Una exclusión desapareció tras mover el corpus
 
-### 10.4 El LLM tarda mucho o se queda sin memoria
-
-**Síntoma**: latencias altísimas, errores de memoria, el equipo se ralentiza.
-
-**Causa**: `llama3.1:8b` en CPU con poca RAM libre.
-
-**Solución**: usar `llama3.2:latest` (3 B, ~2.0 GB) o reducir `--limite`:
-
-```powershell
-python run.py diagnostico --limite 3 --modelo llama3.2:latest
-```
-
-También conviene cerrar la UI de Streamlit y la API mientras corre una ingesta pesada:
-entre `mxbai-embed-large` (669 MB) y el modelo de chat (4.9 GB) la memoria es el
-recurso escaso.
-
-### 10.5 Un documento del corpus no se procesa
-
-**Síntoma**: `documentos_fallidos: 1` y un aviso en la consola.
-
-En el corpus CIL ONG hay **un `.docx` cifrado con contraseña**: no es posible extraerlo
-sin la clave y el pipeline lo reporta como fallido, sin interrumpir el resto. Es el
-comportamiento esperado (272/273). Un `.rar` (`Gestión HSEQ.rar`) tampoco se extrae: el
-pipeline procesa PDF, DOCX, XLSX y XLS.
-
-### 10.6 El diagnóstico devuelve `NO_CUMPLE` en todo
-
-**Causa probable**: el modelo de chat no distingue la evidencia, o `TOP_K` es demasiado
-bajo para el corpus.
-
-**Diagnóstico**:
-
-```powershell
-python run.py diagnostico --limite 5 --top-k 10
-python run.py metricas --k 10
-```
-
-En el benchmarking, `llama3.2:latest` devolvió `NO_CUMPLE` en el 100 % de los casos:
-es una limitación del modelo de 3 B, no del pipeline. Con `llama3.1:8b` el mismo flujo
-produce 80 % de cumplimiento.
-
-### 10.7 `ModuleNotFoundError` al arrancar
-
-**Causa**: el intérprete activo no es el del entorno donde se instalaron las
-dependencias.
-
-**Solución**:
-
-```powershell
-.venv\Scripts\activate
-python -m pip install -r requirements.txt
-```
-
-Compruebe siempre con `python -m pip list`, no con `pip list`: pueden ser distintos.
-
-### 10.8 Una exclusión «desapareció» tras mover el corpus
-
-**Síntoma**: `data/catalog/exclusiones.json` contiene el documento, pero la ingesta lo
-vuelve a indexar.
-
-**Causa**: la exclusión se ancla a la **ruta absoluta** del archivo. Si se movió el corpus
-de carpeta, de unidad o se renombró una carpeta intermedia, la ruta guardada ya no
-coincide con la del archivo y `Pipeline.ingerir` deja de reconocerlo.
-
-**Solución**:
-
-```powershell
-python run.py evidencia --listar --origen corpus   # localizar el documento
-python run.py evidencia --excluir <id> --motivo "reasignada tras mover el corpus"
-```
-
-Y limpiar las entradas huérfanas:
-
-```powershell
-python -c "import json;from pathlib import Path;p=Path('data/catalog/exclusiones.json');d=json.loads(p.read_text(encoding='utf-8'));d['documentos']=[x for x in d['documentos'] if Path(x['ruta']).is_file()];p.write_text(json.dumps(d,ensure_ascii=False,indent=2),encoding='utf-8')"
-```
-
-### 10.9 «Hay 2 documentos llamados …» al editar un documento
-
-**Causa**: el corpus contiene **17 pares de documentos homónimos** (el mismo nombre de
-archivo en dos carpetas). El sistema se niega a elegir uno al azar.
-
-**Solución**: repetir la operación con el `id` que devuelve el error (o el que muestra
-`python run.py evidencia --listar`):
-
-```powershell
-python run.py evidencia --documento 74ca3ecc2aa2 --ambitos calidad
-```
+**Causa:** `data/catalog/exclusiones.json` ancla cada exclusión a la ruta absoluta del
+archivo.
+**Solución:** localizar el nuevo `id` con `python run.py evidencia --listar --origen corpus`
+y volver a marcar la exclusión si la carpeta raíz del corpus fue trasladada.
 
 ---
 
-## 11. Checklist de reproducibilidad
-
-Para reproducir los resultados de la tesis desde cero:
+## 11. Checklist de reproducibilidad (Fase 3.4 verificada)
 
 ```powershell
 # 1. Entorno
@@ -1009,49 +721,37 @@ ollama pull mxbai-embed-large
 pip install -r requirements.txt
 copy .env.example .env
 
-# 2. Verificación de la suite (no necesita Ollama ni corpus)
+# 2. Verificación de la suite unitaria (sin Ollama ni red)
 python -m pytest
-#    esperado: 346 passed
+# Esperado: 359 passed
 
-# 3. Ingesta (≈ 322 s)
+# 3. Ingesta del corpus piloto congelado IPM (75,0 s)
 python run.py ingesta
 
-# 4. Comprobaciones del estado
-python run.py estado                       # 154 requisitos · 12 669 evidencias · 272 catálogo
-python scripts\medir_coherencia.py        # 874/874 → 100.0 % (F: 181/181)
+# 4. Comprobaciones de estado y coherencia normativa
+python run.py estado                       # 30 docs IPM · 471 fragmentos
+python scripts\medir_coherencia.py         # 874/874 -> 100,0 % (F: 181/181)
 
-# 5. Evidencia manual (opcional; indexado incremental, no reindexa el corpus)
-python run.py evidencia --listar
-python run.py evidencia --nombre "Acta de prueba" `
-                        --texto "La dirección revisó el sistema integrado de gestión…" `
-                        --ambitos calidad
-python run.py evidencia --eliminar "Acta de prueba.txt"
+# 5. Matriz curada de KPIs
+python run.py kpis                         # 29 KPIs curados + derivados 9.1
 
-# 6. Edición del corpus (opcional; corrige un documento sin reindexar el corpus)
-python run.py evidencia --listar --origen corpus     # anota el id del documento
-python run.py evidencia --documento <id> --ambitos calidad --codigo SIG-ORG-01
-python run.py evidencia --excluir <id> --motivo "duplicado"
-python run.py evidencia --reincorporar <id>
+# 6. Pruebas puntuales de humo (Ollama local y Google Gemini API)
+python run.py diagnostico --limite 2 --proveedor ollama --modelo llama3.1:8b
+python run.py diagnostico --limite 2 --proveedor gemini --modelo gemini-3.5-flash-lite
 
-# 7. Resultados
-python run.py diagnostico --limite 10 --organizacion "METUNIMET"
-python run.py kpis                        # 37 indicadores
-python run.py metricas                    # P@5 0.230 · R@5 0.325 (fragmento)
-python run.py benchmark --modelos ollama/llama3.1:8b ollama/llama3.2:latest --limite 5
-python scripts\experimento_recuperacion.py
+# 7. Verificación del flujo n8n
+python run.py n8n                          # 5 nodos válidos (workflows/diagnostico_sig_n8n.json)
 ```
 
-Valores de referencia obtenidos en esta máquina (Windows 11 · Python 3.13.14 · Ollama
-0.40.6 · 15.71 GB RAM):
+Valores de referencia verificados en Fase 3.4 sobre `corpus_piloto_30/` (IPM):
 
-| Medida | Valor |
+| Medida | Valor verificado |
 |---|---|
-| Documentos ingeridos | 272 / 273 |
-| Fragmentos indexados | 12 669 |
-| Requisitos exigibles | 154 (ISO9001 67 · ISO14001 38 · ISO45001 49) |
-| Índice de coherencia | 100.0 % (874/874) |
-| Recuperación @5 (fragmento) | P 0.230 · R 0.325 · MRR 0.266 · nDCG 0.333 |
-| Recuperación @5 (documento) | P 0.213 · R 0.325 · MRR 0.268 · nDCG 0.327 |
-| Indicadores KPI | 37 |
-| Diagnóstico end-to-end | 100 % de trazabilidad verificada · 13.8 s de latencia media |
-| Pruebas | 346 pasan en ~30 s |
+| Documentos IPM ingeridos | `30 / 30` (`0` fallos; `30/30` SHA-256 exactos contra `Tabla E3`) |
+| Fragmentos indexados | `471` (`mxbai-embed-large`, `1.024` dim, `75,0 s`) |
+| Comprobación opcional `Docling` | `DOC-DIR-02.pdf`: `2` páginas, `11` bloques, `0` errores |
+| Índice de coherencia normativa | `100,0 %` (`874/874`; comprobación `F`: `181/181`) |
+| Catálogo de KPIs | `29` curados (`25` IPM + `4` gobernanza `SIG-G01` a `SIG-G04`) |
+| Suite de pruebas unitarias | `359` pasan en `~24 s` (`0` fallos) |
+| *Smoke test* `ollama/llama3.1:8b` (`2` req.) | `2/2 CUMPLE`, `100,0 %` trazabilidad, `53,3 s` media, `4.306 / 730` tokens, `0,00 USD` |
+| *Smoke test* `gemini/gemini-3.5-flash-lite` (`2` req.) | `1 CUMPLE_PARCIAL` + `1 NO_CUMPLE` (alerta `R-03`), `1,98 s` media, `4.119 / 851` tokens, `0,003363 USD` lista (`0 USD` nivel gratuito) |
