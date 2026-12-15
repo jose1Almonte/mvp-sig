@@ -14,182 +14,182 @@
       "k": 5,
       "ambito": "sin filtro",
       "resultados_medios": 5.0,
-      "media_ms": 6.4,
-      "p50_ms": 6.31,
-      "p95_ms": 7.04,
-      "min_ms": 5.78
+      "media_ms": 8.21,
+      "p50_ms": 7.78,
+      "p95_ms": 11.91,
+      "min_ms": 6.54
     },
     {
       "motor": "Qdrant",
       "k": 5,
       "ambito": "sin filtro",
       "resultados_medios": 5.0,
-      "media_ms": 4.48,
-      "p50_ms": 4.42,
-      "p95_ms": 4.98,
-      "min_ms": 4.03
-    },
-    {
-      "motor": "ChromaDB",
-      "k": 5,
-      "ambito": "calidad",
-      "resultados_medios": 5.0,
-      "media_ms": 9.07,
-      "p50_ms": 8.95,
-      "p95_ms": 10.65,
-      "min_ms": 8.72
-    },
-    {
-      "motor": "Qdrant",
-      "k": 5,
-      "ambito": "calidad",
-      "resultados_medios": 5.0,
-      "media_ms": 15.38,
-      "p50_ms": 15.25,
-      "p95_ms": 18.52,
-      "min_ms": 14.38
-    },
-    {
-      "motor": "ChromaDB",
-      "k": 5,
-      "ambito": "seguridad",
-      "resultados_medios": 5.0,
-      "media_ms": 9.1,
-      "p50_ms": 9.1,
-      "p95_ms": 9.8,
-      "min_ms": 8.62
-    },
-    {
-      "motor": "Qdrant",
-      "k": 5,
-      "ambito": "seguridad",
-      "resultados_medios": 5.0,
-      "media_ms": 15.72,
-      "p50_ms": 15.73,
-      "p95_ms": 16.84,
-      "min_ms": 14.64
-    },
-    {
-      "motor": "ChromaDB",
-      "k": 10,
-      "ambito": "sin filtro",
-      "resultados_medios": 10.0,
-      "media_ms": 7.69,
-      "p50_ms": 7.52,
-      "p95_ms": 9.03,
-      "min_ms": 7.1
-    },
-    {
-      "motor": "Qdrant",
-      "k": 10,
-      "ambito": "sin filtro",
-      "resultados_medios": 10.0,
-      "media_ms": 4.85,
-      "p50_ms": 4.91,
-      "p95_ms": 5.29,
-      "min_ms": 4.01
-    },
-    {
-      "motor": "ChromaDB",
-      "k": 10,
-      "ambito": "calidad",
-      "resultados_medios": 10.0,
-      "media_ms": 10.23,
-      "p50_ms": 10.17,
-      "p95_ms": 11.74,
-      "min_ms": 9.45
-    },
-    {
-      "motor": "Qdrant",
-      "k": 10,
-      "ambito": "calidad",
-      "resultados_medios": 10.0,
-      "media_ms": 15.62,
-      "p50_ms": 15.72,
-      "p95_ms": 17.93,
-      "min_ms": 13.14
-    },
-    {
-      "motor": "ChromaDB",
-      "k": 10,
-      "ambito": "seguridad",
-      "resultados_medios": 10.0,
-      "media_ms": 10.0,
-      "p50_ms": 9.95,
-      "p95_ms": 11.11,
-      "min_ms": 9.53
-    },
-    {
-      "motor": "Qdrant",
-      "k": 10,
-      "ambito": "seguridad",
-      "resultados_medios": 10.0,
-      "media_ms": 15.67,
-      "p50_ms": 15.71,
-      "p95_ms": 16.61,
-      "min_ms": 14.92
-    },
-    {
-      "motor": "ChromaDB",
-      "k": 20,
-      "ambito": "sin filtro",
-      "resultados_medios": 20.0,
-      "media_ms": 8.94,
-      "p50_ms": 8.9,
-      "p95_ms": 9.54,
-      "min_ms": 8.37
-    },
-    {
-      "motor": "Qdrant",
-      "k": 20,
-      "ambito": "sin filtro",
-      "resultados_medios": 20.0,
-      "media_ms": 4.87,
-      "p50_ms": 4.78,
-      "p95_ms": 6.97,
+      "media_ms": 5.37,
+      "p50_ms": 5.48,
+      "p95_ms": 6.13,
       "min_ms": 4.41
     },
     {
       "motor": "ChromaDB",
+      "k": 5,
+      "ambito": "calidad",
+      "resultados_medios": 5.0,
+      "media_ms": 5.87,
+      "p50_ms": 5.38,
+      "p95_ms": 11.27,
+      "min_ms": 4.63
+    },
+    {
+      "motor": "Qdrant",
+      "k": 5,
+      "ambito": "calidad",
+      "resultados_medios": 5.0,
+      "media_ms": 8.01,
+      "p50_ms": 7.2,
+      "p95_ms": 11.99,
+      "min_ms": 6.31
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 5,
+      "ambito": "seguridad",
+      "resultados_medios": 5.0,
+      "media_ms": 4.76,
+      "p50_ms": 4.51,
+      "p95_ms": 7.77,
+      "min_ms": 4.16
+    },
+    {
+      "motor": "Qdrant",
+      "k": 5,
+      "ambito": "seguridad",
+      "resultados_medios": 5.0,
+      "media_ms": 9.36,
+      "p50_ms": 9.35,
+      "p95_ms": 13.58,
+      "min_ms": 7.42
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 10,
+      "ambito": "sin filtro",
+      "resultados_medios": 10.0,
+      "media_ms": 5.03,
+      "p50_ms": 4.83,
+      "p95_ms": 9.57,
+      "min_ms": 3.97
+    },
+    {
+      "motor": "Qdrant",
+      "k": 10,
+      "ambito": "sin filtro",
+      "resultados_medios": 10.0,
+      "media_ms": 2.9,
+      "p50_ms": 2.88,
+      "p95_ms": 3.26,
+      "min_ms": 2.63
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 10,
+      "ambito": "calidad",
+      "resultados_medios": 10.0,
+      "media_ms": 6.92,
+      "p50_ms": 6.4,
+      "p95_ms": 10.19,
+      "min_ms": 5.64
+    },
+    {
+      "motor": "Qdrant",
+      "k": 10,
+      "ambito": "calidad",
+      "resultados_medios": 10.0,
+      "media_ms": 9.71,
+      "p50_ms": 9.74,
+      "p95_ms": 12.14,
+      "min_ms": 8.66
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 10,
+      "ambito": "seguridad",
+      "resultados_medios": 10.0,
+      "media_ms": 6.23,
+      "p50_ms": 6.25,
+      "p95_ms": 7.07,
+      "min_ms": 5.27
+    },
+    {
+      "motor": "Qdrant",
+      "k": 10,
+      "ambito": "seguridad",
+      "resultados_medios": 10.0,
+      "media_ms": 10.13,
+      "p50_ms": 9.92,
+      "p95_ms": 13.38,
+      "min_ms": 8.48
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 20,
+      "ambito": "sin filtro",
+      "resultados_medios": 20.0,
+      "media_ms": 5.7,
+      "p50_ms": 5.79,
+      "p95_ms": 6.58,
+      "min_ms": 4.8
+    },
+    {
+      "motor": "Qdrant",
+      "k": 20,
+      "ambito": "sin filtro",
+      "resultados_medios": 20.0,
+      "media_ms": 3.0,
+      "p50_ms": 3.01,
+      "p95_ms": 3.27,
+      "min_ms": 2.7
+    },
+    {
+      "motor": "ChromaDB",
       "k": 20,
       "ambito": "calidad",
       "resultados_medios": 20.0,
-      "media_ms": 11.53,
-      "p50_ms": 11.33,
-      "p95_ms": 14.34,
-      "min_ms": 10.66
+      "media_ms": 7.35,
+      "p50_ms": 6.97,
+      "p95_ms": 9.45,
+      "min_ms": 6.18
     },
     {
       "motor": "Qdrant",
       "k": 20,
       "ambito": "calidad",
       "resultados_medios": 20.0,
-      "media_ms": 16.03,
-      "p50_ms": 16.11,
-      "p95_ms": 18.42,
-      "min_ms": 14.73
+      "media_ms": 9.19,
+      "p50_ms": 9.07,
+      "p95_ms": 11.39,
+      "min_ms": 8.3
     },
     {
       "motor": "ChromaDB",
       "k": 20,
       "ambito": "seguridad",
       "resultados_medios": 20.0,
-      "media_ms": 11.13,
-      "p50_ms": 11.02,
-      "p95_ms": 12.38,
-      "min_ms": 10.37
+      "media_ms": 7.5,
+      "p50_ms": 7.34,
+      "p95_ms": 10.26,
+      "min_ms": 6.49
     },
     {
       "motor": "Qdrant",
       "k": 20,
       "ambito": "seguridad",
       "resultados_medios": 20.0,
-      "media_ms": 15.46,
-      "p50_ms": 15.32,
-      "p95_ms": 16.84,
-      "min_ms": 14.15
+      "media_ms": 9.85,
+      "p50_ms": 9.9,
+      "p95_ms": 10.9,
+      "min_ms": 8.61
     }
   ],
-  "solapamiento_promedio": 0.9782,
-  "solapamiento_min": 0.4286
+  "solapamiento_promedio": 0.9859,
+  "solapamiento_min": 0.6667
 }

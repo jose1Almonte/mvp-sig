@@ -20,6 +20,8 @@ Uso::
 """
 from __future__ import annotations
 
+import argparse
+import ctypes
 import json
 import statistics
 import sys
@@ -32,7 +34,7 @@ if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-from mvp_sig.diagnosis.engine import MotorDiagnostico, ResultadoDiagnostico  # noqa: E402
+from mvp_sig.diagnosis.engine import EvidenciaCitada, MotorDiagnostico, ResultadoDiagnostico  # noqa: E402
 from mvp_sig.evaluation.benchmark import (  # noqa: E402
     CorridaBenchmark,
     exportar_benchmark_csv,
@@ -83,11 +85,73 @@ MUESTRA_20: tuple[CasoEstratificado, ...] = (
 )
 
 MODELOS_FASE4: tuple[tuple[str, str, float], ...] = (
-    ("gemini", "gemini-3.5-flash-lite", 1.5),
+    ("gemini", "gemini-3.5-flash-lite", 3.0),
     ("ollama", "gpt-oss:120b-cloud", 0.0),
     ("ollama", "llama3.2:latest", 0.0),
     ("ollama", "llama3.1:8b", 0.0),
 )
+
+_ES_CONTINUOUS = 0x80000000
+_ES_SYSTEM_REQUIRED = 0x00000001
+_ESPERAS_REINTENTO_EXTERNO = (6.0, 12.0, 20.0)
+
+
+def _es_error_transitorio(err: str | None) -> bool:
+    if not err:
+        return False
+    txt = str(err)
+    return any(tok in txt for tok in ("503", "429", "ReadTimeout", "Service Unavailable", "Too Many Requests"))
+
+
+def _reconstruir_corrida(entrada: dict) -> CorridaBenchmark:
+    c = CorridaBenchmark(
+        proveedor=entrada["proveedor"],
+        modelo=entrada["modelo"],
+        error=entrada.get("error"),
+        segundos=float((entrada.get("resumen") or {}).get("segundos_total") or 0.0),
+    )
+    for r in entrada.get("resultados", []):
+        evs = [
+            EvidenciaCitada(
+                ref=e.get("ref", ""),
+                fragmento_id=e.get("fragmento_id", ""),
+                documento=e.get("documento", ""),
+                pagina=e.get("pagina"),
+                seccion=e.get("seccion", ""),
+                cita=e.get("cita", ""),
+                verificada=bool(e.get("verificada", False)),
+                puntaje=float(e.get("puntaje") or 0.0),
+                motivo_fallo=e.get("motivo_fallo", ""),
+            )
+            for e in r.get("evidencias", [])
+        ]
+        c.resultados.append(
+            ResultadoDiagnostico(
+                requisito_id=r["requisito_id"],
+                norma=r["norma"],
+                clausula=r["clausula"],
+                ambito=r["ambito"],
+                requisito_texto=r["requisito_texto"],
+                veredicto=r["veredicto"],
+                confianza=float(r.get("confianza") or 0.0),
+                confianza_evidence=float(r.get("confianza_evidence") or 0.0),
+                justificacion=r.get("justificacion", ""),
+                evidencia=evs,
+                hallazgo=r.get("hallazgo", ""),
+                severidad=r.get("severidad", ""),
+                recomendacion=r.get("recomendacion", ""),
+                fragmentos_recuperados=list(r.get("fragmentos_recuperados", [])),
+                mejor_puntaje=float(r.get("mejor_puntaje") or 0.0),
+                latencia_s=float(r.get("latencia_s") or 0.0),
+                tokens_entrada=int(r.get("tokens_entrada") or 0),
+                tokens_salida=int(r.get("tokens_salida") or 0),
+                costo_usd=float(r.get("costo_usd") or 0.0),
+                modelo=r.get("modelo", ""),
+                proveedor=r.get("proveedor", ""),
+                error=r.get("error"),
+            )
+        )
+    return c
 
 
 def _cargar_muestra(pipeline: Pipeline) -> list[tuple[CasoEstratificado, Requisito]]:
@@ -105,8 +169,7 @@ def _cargar_muestra(pipeline: Pipeline) -> list[tuple[CasoEstratificado, Requisi
 def _medir_latencia_recuperacion(store: VectorStore, pares: list[tuple[CasoEstratificado, Requisito]]) -> dict:
     from mvp_sig.knowledge.vectorstore import filtro_ambito
 
-    muestras_ms: list[float] = []
-    for _, req in pares:
+    def _consultar(req: Requisito) -> float:
         consulta = f"{req.norma} {req.clausula}. {req.texto}"
         transversal = req.metadatos.get("ambito_transversal", False)
         ambitos = ["calidad", "ambiente", "seguridad", "integral"] if transversal else [req.ambito]
@@ -119,9 +182,14 @@ def _medir_latencia_recuperacion(store: VectorStore, pares: list[tuple[CasoEstra
             score_min=RETRIEVAL.score_min,
             ambitos_aceptados=set(ambitos) if transversal else None,
         )
-        muestras_ms.append((time.perf_counter() - t0) * 1000.0)
+        return (time.perf_counter() - t0) * 1000.0
+
+    # Consulta previa de calentamiento para aislar la carga inicial en frío de Ollama.
+    calentamiento_ms = _consultar(pares[0][1])
+    muestras_ms: list[float] = [_consultar(req) for _, req in pares]
     return {
         "consultas": len(muestras_ms),
+        "calentamiento_ms": round(calentamiento_ms, 2),
         "media_ms": round(statistics.fmean(muestras_ms), 2),
         "mediana_ms": round(statistics.median(muestras_ms), 2),
         "min_ms": round(min(muestras_ms), 2),
@@ -188,6 +256,7 @@ def _analizar_brechas(
     total_brechas = vp + fn
     total_cumple = vn + fp
     total = len(resultados)
+    latencias = [float(r.latencia_s) for r in resultados]
     return {
         "vp_brechas_detectadas": vp,
         "fn_brechas_omitidas": fn,
@@ -197,6 +266,8 @@ def _analizar_brechas(
         "especificidad_cumple": round(vn / total_cumple, 4) if total_cumple else 0.0,
         "exactitud_binaria": round((vp + vn) / total, 4) if total else 0.0,
         "concordancia_3_clases": round(exactos / total, 4) if total else 0.0,
+        "latencia_media_s": round(statistics.fmean(latencias), 3) if latencias else 0.0,
+        "latencia_mediana_s": round(statistics.median(latencias), 3) if latencias else 0.0,
         "degradados_r01": degradados_r01,
         "errores_por_requisito": errores_req,
         "severidades": severidades,
@@ -224,6 +295,25 @@ def _guardar_estado(
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--solo-gemini",
+        action="store_true",
+        help="Re-ejecuta únicamente gemini/gemini-3.5-flash-lite y conserva las corridas limpias previas del resto.",
+    )
+    args = parser.parse_args()
+
+    if sys.platform == "win32":
+        ctypes.windll.kernel32.SetThreadExecutionState(_ES_CONTINUOUS | _ES_SYSTEM_REQUIRED)
+
+    try:
+        _ejecutar(solo_gemini=args.solo_gemini)
+    finally:
+        if sys.platform == "win32":
+            ctypes.windll.kernel32.SetThreadExecutionState(_ES_CONTINUOUS)
+
+
+def _ejecutar(*, solo_gemini: bool = False) -> None:
     print("=" * 78)
     print("EVALUACIÓN EXPERIMENTAL FASE 4.2 (MUESTRA ESTRATIFICADA 20 REQUISITOS IPM)")
     print("=" * 78)
@@ -233,18 +323,41 @@ def main() -> None:
     pares = _cargar_muestra(pipeline)
     requisitos = [req for _, req in pares]
 
+    ruta_json = PATHS.reports / "fase4_2_evaluacion_brechas.json"
+    ruta_bjson = PATHS.reports / "benchmark_fase4.json"
+
+    prev_bench_por_etiqueta: dict[str, dict] = {}
+    prev_brechas_por_etiqueta: dict[str, dict] = {}
+    lat_vec = None
+    if solo_gemini and ruta_bjson.exists() and ruta_json.exists():
+        datos_b = json.loads(ruta_bjson.read_text(encoding="utf-8"))
+        for c in datos_b.get("carridas", []):
+            prev_bench_por_etiqueta[f"{c['proveedor']}/{c['modelo']}"] = c
+        datos_br = json.loads(ruta_json.read_text(encoding="utf-8"))
+        lat_vec = datos_br.get("recuperacion_vectorial_rnf01")
+        for m in datos_br.get("modelos", []):
+            prev_brechas_por_etiqueta[m["etiqueta"]] = m
+
     print(f"  Catálogo vigente: {total_catalogo} requisitos | Muestra: {len(pares)} (11 brechas + 9 controles)")
-    lat_vec = _medir_latencia_recuperacion(pipeline.store, pares)
+    if lat_vec is None:
+        lat_vec = _medir_latencia_recuperacion(pipeline.store, pares)
     print(f"  Recuperación vectorial RNF-01: media={lat_vec['media_ms']} ms (mediana={lat_vec['mediana_ms']} ms)")
 
-    ruta_json = PATHS.reports / "fase4_2_evaluacion_brechas.json"
     corridas: list[CorridaBenchmark] = []
     resumen_modelos: list[dict] = []
 
     for proveedor, modelo, pausa_s in MODELOS_FASE4:
         etiqueta = f"{proveedor}/{modelo}"
+        if solo_gemini and proveedor != "gemini" and etiqueta in prev_bench_por_etiqueta and etiqueta in prev_brechas_por_etiqueta:
+            print(f"\n=== Conservando corrida limpia previa de {etiqueta} ===", flush=True)
+            corridas.append(_reconstruir_corrida(prev_bench_por_etiqueta[etiqueta]))
+            resumen_modelos.append(prev_brechas_por_etiqueta[etiqueta])
+            _guardar_estado(ruta_json, pares, lat_vec, resumen_modelos)
+            continue
+
         print(f"\n=== Evaluando {etiqueta} ===", flush=True)
         corrida = CorridaBenchmark(proveedor=proveedor, modelo=modelo)
+        reintentos_externos = 0
         try:
             llm = crear_proveedor(proveedor, modelo)
             if not llm.disponible():
@@ -287,6 +400,19 @@ def main() -> None:
                     time.sleep(pausa_s)
                 req = requisitos[idx]
                 res = motor.evaluar_requisito(req)
+                if proveedor == "gemini" and _es_error_transitorio(res.error):
+                    for espera in _ESPERAS_REINTENTO_EXTERNO:
+                        print(
+                            f"    [reintento externo] {req.id} tras fallo transitorio; esperando {espera:.0f}s...",
+                            flush=True,
+                        )
+                        time.sleep(espera)
+                        res2 = motor.evaluar_requisito(req)
+                        if not res2.error:
+                            reintentos_externos += 1
+                            res = res2
+                            break
+                        res = res2
                 corrida.resultados.append(res)
                 print(
                     f"  [{idx + 1:>2}/{len(requisitos)}] {req.id:<20} {res.veredicto:<14} "
@@ -298,6 +424,7 @@ def main() -> None:
 
             metricas_diag = evaluar_diagnostico(corrida.resultados)
             brechas = _analizar_brechas(pares, corrida.resultados)
+            brechas["reintentos_externos_recuperados"] = reintentos_externos
             corridas.append(corrida)
             resumen_modelos.append(
                 {
