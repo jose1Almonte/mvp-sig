@@ -1,0 +1,195 @@
+{
+  "fragmentos": 471,
+  "consultas": 20,
+  "repeticiones": 20,
+  "notas": [
+    "Los dos motores indexan exactamente los mismos vectores (1024 dims, mxbai-embed-large), de modo que la diferencia de latencia es atribuible al motor y no al modelo de embeddings.",
+    "Qdrant se ejecuta en modo local en memoria (':memory:') sin servidor: es la configuración más ligera y, aun así, es más lenta que ChromaDB en este corpus. Un servidor Qdrant con índices de payload planificados sería más rápido en el filtrado, pero exige infraestructura adicional.",
+    "En ChromaDB el filtro por metadatos se aplica tras la búsqueda aproximada: por eso su coste crece cuando el filtro es selectivo ('seguridad' es más restrictivo que 'calidad').",
+    "El filtrado por ámbito en el MVP se completa en Python sobre el campo 'ambitos' (lista separada por '|'), lo que explica el sobre-solicitado k*4 de VectorStore.buscar."
+  ],
+  "mediciones": [
+    {
+      "motor": "ChromaDB",
+      "k": 5,
+      "ambito": "sin filtro",
+      "resultados_medios": 5.0,
+      "media_ms": 6.4,
+      "p50_ms": 6.31,
+      "p95_ms": 7.04,
+      "min_ms": 5.78
+    },
+    {
+      "motor": "Qdrant",
+      "k": 5,
+      "ambito": "sin filtro",
+      "resultados_medios": 5.0,
+      "media_ms": 4.48,
+      "p50_ms": 4.42,
+      "p95_ms": 4.98,
+      "min_ms": 4.03
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 5,
+      "ambito": "calidad",
+      "resultados_medios": 5.0,
+      "media_ms": 9.07,
+      "p50_ms": 8.95,
+      "p95_ms": 10.65,
+      "min_ms": 8.72
+    },
+    {
+      "motor": "Qdrant",
+      "k": 5,
+      "ambito": "calidad",
+      "resultados_medios": 5.0,
+      "media_ms": 15.38,
+      "p50_ms": 15.25,
+      "p95_ms": 18.52,
+      "min_ms": 14.38
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 5,
+      "ambito": "seguridad",
+      "resultados_medios": 5.0,
+      "media_ms": 9.1,
+      "p50_ms": 9.1,
+      "p95_ms": 9.8,
+      "min_ms": 8.62
+    },
+    {
+      "motor": "Qdrant",
+      "k": 5,
+      "ambito": "seguridad",
+      "resultados_medios": 5.0,
+      "media_ms": 15.72,
+      "p50_ms": 15.73,
+      "p95_ms": 16.84,
+      "min_ms": 14.64
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 10,
+      "ambito": "sin filtro",
+      "resultados_medios": 10.0,
+      "media_ms": 7.69,
+      "p50_ms": 7.52,
+      "p95_ms": 9.03,
+      "min_ms": 7.1
+    },
+    {
+      "motor": "Qdrant",
+      "k": 10,
+      "ambito": "sin filtro",
+      "resultados_medios": 10.0,
+      "media_ms": 4.85,
+      "p50_ms": 4.91,
+      "p95_ms": 5.29,
+      "min_ms": 4.01
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 10,
+      "ambito": "calidad",
+      "resultados_medios": 10.0,
+      "media_ms": 10.23,
+      "p50_ms": 10.17,
+      "p95_ms": 11.74,
+      "min_ms": 9.45
+    },
+    {
+      "motor": "Qdrant",
+      "k": 10,
+      "ambito": "calidad",
+      "resultados_medios": 10.0,
+      "media_ms": 15.62,
+      "p50_ms": 15.72,
+      "p95_ms": 17.93,
+      "min_ms": 13.14
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 10,
+      "ambito": "seguridad",
+      "resultados_medios": 10.0,
+      "media_ms": 10.0,
+      "p50_ms": 9.95,
+      "p95_ms": 11.11,
+      "min_ms": 9.53
+    },
+    {
+      "motor": "Qdrant",
+      "k": 10,
+      "ambito": "seguridad",
+      "resultados_medios": 10.0,
+      "media_ms": 15.67,
+      "p50_ms": 15.71,
+      "p95_ms": 16.61,
+      "min_ms": 14.92
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 20,
+      "ambito": "sin filtro",
+      "resultados_medios": 20.0,
+      "media_ms": 8.94,
+      "p50_ms": 8.9,
+      "p95_ms": 9.54,
+      "min_ms": 8.37
+    },
+    {
+      "motor": "Qdrant",
+      "k": 20,
+      "ambito": "sin filtro",
+      "resultados_medios": 20.0,
+      "media_ms": 4.87,
+      "p50_ms": 4.78,
+      "p95_ms": 6.97,
+      "min_ms": 4.41
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 20,
+      "ambito": "calidad",
+      "resultados_medios": 20.0,
+      "media_ms": 11.53,
+      "p50_ms": 11.33,
+      "p95_ms": 14.34,
+      "min_ms": 10.66
+    },
+    {
+      "motor": "Qdrant",
+      "k": 20,
+      "ambito": "calidad",
+      "resultados_medios": 20.0,
+      "media_ms": 16.03,
+      "p50_ms": 16.11,
+      "p95_ms": 18.42,
+      "min_ms": 14.73
+    },
+    {
+      "motor": "ChromaDB",
+      "k": 20,
+      "ambito": "seguridad",
+      "resultados_medios": 20.0,
+      "media_ms": 11.13,
+      "p50_ms": 11.02,
+      "p95_ms": 12.38,
+      "min_ms": 10.37
+    },
+    {
+      "motor": "Qdrant",
+      "k": 20,
+      "ambito": "seguridad",
+      "resultados_medios": 20.0,
+      "media_ms": 15.46,
+      "p50_ms": 15.32,
+      "p95_ms": 16.84,
+      "min_ms": 14.15
+    }
+  ],
+  "solapamiento_promedio": 0.9782,
+  "solapamiento_min": 0.4286
+}

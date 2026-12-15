@@ -1,0 +1,462 @@
+{
+  "casos": 20,
+  "k": 5,
+  "precision@k": 0.3,
+  "recall@k": 0.5875,
+  "mrr": 0.5125,
+  "ndcg@k": 0.5365,
+  "precision@k_documento": 0.2883,
+  "recall@k_documento": 0.5875,
+  "mrr_documento": 0.5167,
+  "ndcg@k_documento": 0.5456,
+  "detalle": [
+    {
+      "caso_id": "G01",
+      "consulta": "Establecer y mantener documentado el alcance del sistema de gestión de la calidad y los límites de planta",
+      "precision": 0.2,
+      "recall": 1.0,
+      "mrr": 0.25,
+      "ndcg": 0.4307,
+      "precision_documento": 0.2,
+      "recall_documento": 1.0,
+      "mrr_documento": 0.25,
+      "ndcg_documento": 0.4307,
+      "obtenidos": [
+        "DOC-DIR-06.docx",
+        "DOC-PROC-06.docx",
+        "DOC-PROG-01.docx",
+        "DOC-DIR-01.docx",
+        "DOC-REG-06.docx"
+      ],
+      "esperados": [
+        "DOC-DIR-01.docx"
+      ]
+    },
+    {
+      "caso_id": "G02",
+      "consulta": "Definir y comunicar la política oficial del sistema integrado de gestión",
+      "precision": 0.2,
+      "recall": 1.0,
+      "mrr": 0.25,
+      "ndcg": 0.4307,
+      "precision_documento": 0.2,
+      "recall_documento": 1.0,
+      "mrr_documento": 0.25,
+      "ndcg_documento": 0.4307,
+      "obtenidos": [
+        "DOC-REG-06.docx",
+        "DOC-DIR-03.xlsx",
+        "DOC-DIR-01.docx",
+        "DOC-DIR-02.pdf",
+        "DOC-PROG-01.docx"
+      ],
+      "esperados": [
+        "DOC-DIR-02.pdf"
+      ]
+    },
+    {
+      "caso_id": "G03",
+      "consulta": "Establecer objetivos estratégicos, metas e indicadores clave de desempeño del SIG",
+      "precision": 0.2,
+      "recall": 1.0,
+      "mrr": 0.25,
+      "ndcg": 0.4307,
+      "precision_documento": 0.25,
+      "recall_documento": 1.0,
+      "mrr_documento": 0.3333,
+      "ndcg_documento": 0.5,
+      "obtenidos": [
+        "DOC-PROC-06.docx",
+        "DOC-DIR-01.docx",
+        "DOC-PROC-06.docx",
+        "DOC-DIR-03.xlsx",
+        "DOC-DIR-06.docx"
+      ],
+      "esperados": [
+        "DOC-DIR-03.xlsx"
+      ]
+    },
+    {
+      "caso_id": "G04",
+      "consulta": "Mantener y controlar el mantenimiento preventivo de la infraestructura y máquinas inyectoras",
+      "precision": 0.2,
+      "recall": 1.0,
+      "mrr": 0.5,
+      "ndcg": 0.6309,
+      "precision_documento": 0.25,
+      "recall_documento": 1.0,
+      "mrr_documento": 0.5,
+      "ndcg_documento": 0.6309,
+      "obtenidos": [
+        "DOC-PROC-04.docx",
+        "DOC-REG-01.pdf",
+        "DOC-DIR-01.docx",
+        "DOC-PROG-01.docx",
+        "DOC-PROG-01.docx"
+      ],
+      "esperados": [
+        "DOC-REG-01.pdf"
+      ]
+    },
+    {
+      "caso_id": "G05",
+      "consulta": "Asegurar la trazabilidad y calibración periódica de balanzas e instrumentos de medición",
+      "precision": 0.2,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "precision_documento": 0.2,
+      "recall_documento": 1.0,
+      "mrr_documento": 1.0,
+      "ndcg_documento": 1.0,
+      "obtenidos": [
+        "DOC-REG-02.xlsx",
+        "DOC-DIR-03.xlsx",
+        "DOC-PROC-06.docx",
+        "DOC-DIR-01.docx",
+        "DOC-PROG-01.docx"
+      ],
+      "esperados": [
+        "DOC-REG-02.xlsx"
+      ]
+    },
+    {
+      "caso_id": "G06",
+      "consulta": "Gestionar la comunicación con el cliente y la atención de quejas y reclamos",
+      "precision": 0.4,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 0.9197,
+      "precision_documento": 0.25,
+      "recall_documento": 1.0,
+      "mrr_documento": 1.0,
+      "ndcg_documento": 1.0,
+      "obtenidos": [
+        "DOC-PROC-06.docx",
+        "DOC-AUD-01.docx",
+        "DOC-PROC-06.docx",
+        "DOC-REG-06.docx",
+        "DOC-DIR-01.docx"
+      ],
+      "esperados": [
+        "DOC-PROC-06.docx"
+      ]
+    },
+    {
+      "caso_id": "G07",
+      "consulta": "Evaluar y seleccionar proveedores externos críticos y hacer seguimiento a su desempeño",
+      "precision": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "precision_documento": 0.0,
+      "recall_documento": 0.0,
+      "mrr_documento": 0.0,
+      "ndcg_documento": 0.0,
+      "obtenidos": [
+        "DOC-PROC-06.docx",
+        "DOC-DIR-01.docx",
+        "DOC-DIR-04.xlsx",
+        "DOC-AUD-01.docx",
+        "DOC-DIR-03.xlsx"
+      ],
+      "esperados": [
+        "DOC-AUD-05.pdf"
+      ]
+    },
+    {
+      "caso_id": "G08",
+      "consulta": "Controlar las condiciones de operación en la línea de soplado de envases PET y HDPE",
+      "precision": 0.2,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "precision_documento": 0.25,
+      "recall_documento": 1.0,
+      "mrr_documento": 1.0,
+      "ndcg_documento": 1.0,
+      "obtenidos": [
+        "DOC-PROC-01.pdf",
+        "DOC-PROG-02.pdf",
+        "DOC-PROC-02.pdf",
+        "DOC-AUD-05.pdf",
+        "DOC-AUD-05.pdf"
+      ],
+      "esperados": [
+        "DOC-PROC-01.pdf"
+      ]
+    },
+    {
+      "caso_id": "G09",
+      "consulta": "Verificar la conformidad y liberación de lotes de producto antes de su entrega",
+      "precision": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "precision_documento": 0.0,
+      "recall_documento": 0.0,
+      "mrr_documento": 0.0,
+      "ndcg_documento": 0.0,
+      "obtenidos": [
+        "DOC-PROC-06.docx",
+        "DOC-AUD-05.pdf",
+        "DOC-DIR-01.docx",
+        "DOC-AUD-05.pdf",
+        "DOC-PROC-06.docx"
+      ],
+      "esperados": [
+        "DOC-PROC-02.pdf"
+      ]
+    },
+    {
+      "caso_id": "G10",
+      "consulta": "Realizar seguimiento a la percepción y satisfacción de los clientes",
+      "precision": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "precision_documento": 0.0,
+      "recall_documento": 0.0,
+      "mrr_documento": 0.0,
+      "ndcg_documento": 0.0,
+      "obtenidos": [
+        "DOC-PROC-06.docx",
+        "DOC-PROC-06.docx",
+        "DOC-PROC-06.docx",
+        "DOC-DIR-01.docx",
+        "DOC-PROC-06.docx"
+      ],
+      "esperados": [
+        "DOC-AUD-06.pdf"
+      ]
+    },
+    {
+      "caso_id": "G11",
+      "consulta": "Identificar aspectos ambientales de las actividades y evaluar sus impactos significativos",
+      "precision": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "precision_documento": 0.0,
+      "recall_documento": 0.0,
+      "mrr_documento": 0.0,
+      "ndcg_documento": 0.0,
+      "obtenidos": [
+        "DOC-PROC-06.docx",
+        "DOC-REG-05.docx",
+        "DOC-DIR-06.docx",
+        "DOC-PROG-01.docx",
+        "DOC-AUD-01.docx"
+      ],
+      "esperados": [
+        "DOC-DIR-05.xlsx"
+      ]
+    },
+    {
+      "caso_id": "G12",
+      "consulta": "Determinar y mantener actualizada la matriz de requisitos legales ambientales y de seguridad aplicables",
+      "precision": 0.4,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 0.9197,
+      "precision_documento": 0.3333,
+      "recall_documento": 1.0,
+      "mrr_documento": 1.0,
+      "ndcg_documento": 1.0,
+      "obtenidos": [
+        "DOC-REG-07.xlsx",
+        "DOC-DIR-03.xlsx",
+        "DOC-REG-07.xlsx",
+        "DOC-DIR-03.xlsx",
+        "DOC-PROG-01.docx"
+      ],
+      "esperados": [
+        "DOC-REG-07.xlsx"
+      ]
+    },
+    {
+      "caso_id": "G13",
+      "consulta": "Controlar la gestión de residuos sólidos y peligrosos, el despacho de sustancias químicas y las fichas MSDS",
+      "precision": 0.6,
+      "recall": 0.6667,
+      "mrr": 1.0,
+      "ndcg": 0.9675,
+      "precision_documento": 0.5,
+      "recall_documento": 0.6667,
+      "mrr_documento": 1.0,
+      "ndcg_documento": 0.9197,
+      "obtenidos": [
+        "DOC-PROC-03.pdf",
+        "DOC-PROC-03.pdf",
+        "DOC-PROG-01.docx",
+        "DOC-PROG-02.pdf",
+        "DOC-DIR-06.docx"
+      ],
+      "esperados": [
+        "DOC-PROC-03.pdf",
+        "DOC-REG-10.pdf",
+        "DOC-PROG-02.pdf"
+      ]
+    },
+    {
+      "caso_id": "G14",
+      "consulta": "Efectuar el seguimiento y medición periódica de gases y calidad de aire en planta",
+      "precision": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "precision_documento": 0.0,
+      "recall_documento": 0.0,
+      "mrr_documento": 0.0,
+      "ndcg_documento": 0.0,
+      "obtenidos": [
+        "DOC-DIR-06.docx",
+        "DOC-PROC-04.docx",
+        "DOC-AUD-02.pdf",
+        "DOC-PROG-01.docx",
+        "DOC-PROG-01.docx"
+      ],
+      "esperados": [
+        "DOC-REG-04.pdf"
+      ]
+    },
+    {
+      "caso_id": "G15",
+      "consulta": "Registrar no conformidades ambientales y ejecutar acciones ante fugas de aceite hidráulico",
+      "precision": 0.4,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "precision_documento": 0.3333,
+      "recall_documento": 1.0,
+      "mrr_documento": 1.0,
+      "ndcg_documento": 1.0,
+      "obtenidos": [
+        "DOC-AUD-03.pdf",
+        "DOC-AUD-03.pdf",
+        "DOC-REG-07.xlsx",
+        "DOC-REG-07.xlsx",
+        "DOC-DIR-05.xlsx"
+      ],
+      "esperados": [
+        "DOC-AUD-03.pdf"
+      ]
+    },
+    {
+      "caso_id": "G16",
+      "consulta": "Identificar peligros y evaluar riesgos laborales mediante matriz IPER en planta",
+      "precision": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "precision_documento": 0.0,
+      "recall_documento": 0.0,
+      "mrr_documento": 0.0,
+      "ndcg_documento": 0.0,
+      "obtenidos": [
+        "DOC-PROC-04.docx",
+        "DOC-DIR-06.docx",
+        "DOC-PROG-01.docx",
+        "DOC-PROG-01.docx",
+        "DOC-AUD-02.pdf"
+      ],
+      "esperados": [
+        "DOC-DIR-04.xlsx"
+      ]
+    },
+    {
+      "caso_id": "G17",
+      "consulta": "Registrar la capacitación y evaluación de competencia en seguridad industrial conforme a la cláusula 7.2",
+      "precision": 0.0,
+      "recall": 0.0,
+      "mrr": 0.0,
+      "ndcg": 0.0,
+      "precision_documento": 0.0,
+      "recall_documento": 0.0,
+      "mrr_documento": 0.0,
+      "ndcg_documento": 0.0,
+      "obtenidos": [
+        "DOC-DIR-01.docx",
+        "DOC-DIR-06.docx",
+        "DOC-DIR-01.docx",
+        "DOC-PROC-05.pdf",
+        "DOC-AUD-05.pdf"
+      ],
+      "esperados": [
+        "DOC-REG-08.pdf"
+      ]
+    },
+    {
+      "caso_id": "G18",
+      "consulta": "Aplicar controles operacionales de bloqueo y etiquetado LOTO, trabajo en alturas, entrega de EPP y orden 5S",
+      "precision": 1.0,
+      "recall": 0.75,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "precision_documento": 1.0,
+      "recall_documento": 0.75,
+      "mrr_documento": 1.0,
+      "ndcg_documento": 1.0,
+      "obtenidos": [
+        "DOC-PROC-04.docx",
+        "DOC-PROG-01.docx",
+        "DOC-PROC-04.docx",
+        "DOC-PROC-05.pdf",
+        "DOC-PROC-04.docx"
+      ],
+      "esperados": [
+        "DOC-PROC-04.docx",
+        "DOC-PROC-05.pdf",
+        "DOC-REG-03.pdf",
+        "DOC-PROG-01.docx"
+      ]
+    },
+    {
+      "caso_id": "G19",
+      "consulta": "Planificar la preparación y respuesta ante emergencias y ejecutar simulacros anuales de evacuación",
+      "precision": 1.0,
+      "recall": 1.0,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "precision_documento": 1.0,
+      "recall_documento": 1.0,
+      "mrr_documento": 1.0,
+      "ndcg_documento": 1.0,
+      "obtenidos": [
+        "DOC-DIR-06.docx",
+        "DOC-DIR-06.docx",
+        "DOC-DIR-06.docx",
+        "DOC-REG-05.docx",
+        "DOC-DIR-06.docx"
+      ],
+      "esperados": [
+        "DOC-DIR-06.docx",
+        "DOC-REG-05.docx"
+      ]
+    },
+    {
+      "caso_id": "G20",
+      "consulta": "Planificar y ejecutar el programa anual de auditorías internas del SIG y la revisión por la dirección",
+      "precision": 1.0,
+      "recall": 0.3333,
+      "mrr": 1.0,
+      "ndcg": 1.0,
+      "precision_documento": 1.0,
+      "recall_documento": 0.3333,
+      "mrr_documento": 1.0,
+      "ndcg_documento": 1.0,
+      "obtenidos": [
+        "DOC-AUD-01.docx",
+        "DOC-AUD-01.docx",
+        "DOC-AUD-01.docx",
+        "DOC-AUD-01.docx",
+        "DOC-AUD-01.docx"
+      ],
+      "esperados": [
+        "DOC-AUD-01.docx",
+        "DOC-AUD-02.pdf",
+        "DOC-REG-06.docx"
+      ]
+    }
+  ]
+}

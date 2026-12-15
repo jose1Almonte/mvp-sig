@@ -1,0 +1,134 @@
+{
+  "validacion_flujo": {
+    "ok": true,
+    "detalle": "5 nodos, 4 conexiones",
+    "nodos": [
+      "Webhook: diagnóstico",
+      "API: ejecutar diagnóstico",
+      "Ramificar por veredicto",
+      "Preparar reporte",
+      "Responder"
+    ]
+  },
+  "origen_informe": "gemini/gemini-3.5-flash-lite",
+  "resumen_payload": {
+    "organizacion": "Industrias Poliméricas Miranda, C.A. (IPM)",
+    "generado": "2026-12-15T00:00:00Z",
+    "proveedor": "gemini",
+    "modelo": "gemini-3.5-flash-lite",
+    "total_requisitos": 20,
+    "veredictos": {
+      "NO_CUMPLE": 8,
+      "CUMPLE_PARCIAL": 6,
+      "CUMPLE": 6
+    },
+    "trazabilidad_verificada_pct": 80.0,
+    "metricas": {
+      "requisitos_evaluados": 20,
+      "evaluables": 20,
+      "distribucion_veredictos": {
+        "CUMPLE": 6,
+        "CUMPLE_PARCIAL": 6,
+        "NO_CUMPLE": 8,
+        "NO_APLICA": 0
+      },
+      "tasa_cumplimiento": 0.6,
+      "tasa_cumplimiento_sobre_evaluables": 0.6,
+      "tasa_no_cumplimiento": 0.4,
+      "tasa_trazabilidad_verificada": 0.8,
+      "requisitos_con_evidencia_citada": 17,
+      "por_norma": {
+        "ISO9001": {
+          "total": 7,
+          "cumple": 2,
+          "parcial": 4,
+          "no_cumple": 1,
+          "na": 0
+        },
+        "ISO14001": {
+          "total": 7,
+          "cumple": 2,
+          "parcial": 2,
+          "no_cumple": 3,
+          "na": 0
+        },
+        "ISO45001": {
+          "total": 6,
+          "cumple": 2,
+          "parcial": 0,
+          "no_cumple": 4,
+          "na": 0
+        }
+      },
+      "por_ambito": {
+        "calidad": {
+          "total": 7,
+          "cumple": 2,
+          "parcial": 4,
+          "no_cumple": 1,
+          "na": 0
+        },
+        "ambiente": {
+          "total": 7,
+          "cumple": 2,
+          "parcial": 2,
+          "no_cumple": 3,
+          "na": 0
+        },
+        "seguridad": {
+          "total": 6,
+          "cumple": 2,
+          "parcial": 0,
+          "no_cumple": 4,
+          "na": 0
+        }
+      },
+      "latencia_media_s": 120.322,
+      "latencia_total_s": 2406.443,
+      "tokens_entrada": 47613,
+      "tokens_salida": 8203,
+      "errores": 0,
+      "requisitos_con_cita": 17,
+      "citas_totales": 29,
+      "citas_verificadas": 26,
+      "tasa_citas_verificadas": 0.8966,
+      "confianza_media": 0.9,
+      "confianza_evidencia_media": 0.9225,
+      "proveedor": "gemini",
+      "modelo": "gemini-3.5-flash-lite",
+      "estado": "ok",
+      "segundos_total": 2449.34,
+      "segundos_por_requisito": 122.47,
+      "tokens_promedio_entrada": 2380.65,
+      "tokens_promedio_salida": 410.15,
+      "costo_usd_total": 0.034791
+    },
+    "resumen_ejecutivo": "Validación experimental de orquestación n8n sobre muestra estratificada IPM."
+  },
+  "evaluacion_r03": {
+    "nodos_ramificacion_encontrados": 1,
+    "nombre_nodo_ramificacion": "Ramificar por veredicto",
+    "tipo_nodo_ramificacion": "n8n-nodes-base.switch",
+    "ramas_configuradas": [
+      "No cumple",
+      "Cumplimiento parcial",
+      "Trazabilidad verificada"
+    ],
+    "no_cumple_detectados": 8,
+    "activa_rama_alerta_r03": true
+  },
+  "envio_http_ok": {
+    "enviado": true,
+    "url": "http://127.0.0.1:65130/webhook/sig-alerta",
+    "codigo": 200,
+    "detalle": "Publicado",
+    "payload_recibido_evento": "diagnostico.sig",
+    "resultados_recibidos": 20
+  },
+  "degradacion_no_fatal_rnf02": {
+    "enviado": false,
+    "url": "http://127.0.0.1:9/webhook/sig-alerta",
+    "codigo": null,
+    "detalle": "No se pudo publicar: HTTPConnectionPool(host='127.0.0.1', port=9): Max retries exceeded with url: /webhook/sig-alerta (Caused by ConnectTimeoutError(<HTTPConnection(host='127.0.0.1', port=9) at 0x208dbe260d0>, 'Connection to 127.0.0.1 timed out. (connect timeout=2)'))"
+  }
+}

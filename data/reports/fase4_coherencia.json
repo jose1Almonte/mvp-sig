@@ -1,0 +1,201 @@
+{
+  "por_norma": [
+    {
+      "norma": "ISO14001",
+      "encabezados": 99,
+      "raices": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "huerfanos": [],
+      "huecos": [],
+      "reanclaje": {
+        "total": 38,
+        "verificados": 38,
+        "no_localizados": 0,
+        "desalineados": [],
+        "ambiguos": 0,
+        "porcentaje": 100.0
+      },
+      "encabezados_segmento": {
+        "total": 99,
+        "ok": 99,
+        "fallos": [],
+        "porcentaje": 100.0
+      },
+      "cobertura": {
+        "total": 71,
+        "ok": 71,
+        "fallos": [],
+        "porcentaje": 100.0
+      },
+      "arbol_oficial": {
+        "disponible": true,
+        "norma": "ISO14001",
+        "oficiales": 52,
+        "evaluadas": 52,
+        "coincidentes": 52,
+        "ausentes": [],
+        "titulo_distinto": [],
+        "adicionales": [],
+        "porcentaje_cobertura": 100.0,
+        "porcentaje_titulo": 100.0
+      }
+    },
+    {
+      "norma": "ISO45001",
+      "encabezados": 106,
+      "raices": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "huerfanos": [],
+      "huecos": [],
+      "reanclaje": {
+        "total": 49,
+        "verificados": 49,
+        "no_localizados": 0,
+        "desalineados": [],
+        "ambiguos": 0,
+        "porcentaje": 100.0
+      },
+      "encabezados_segmento": {
+        "total": 106,
+        "ok": 106,
+        "fallos": [],
+        "porcentaje": 100.0
+      },
+      "cobertura": {
+        "total": 78,
+        "ok": 78,
+        "fallos": [],
+        "porcentaje": 100.0
+      },
+      "arbol_oficial": {
+        "disponible": true,
+        "norma": "ISO45001",
+        "oficiales": 53,
+        "evaluadas": 53,
+        "coincidentes": 53,
+        "ausentes": [],
+        "titulo_distinto": [],
+        "adicionales": [
+          "6.1.2.1",
+          "6.1.2.2",
+          "6.1.2.3",
+          "8.1.4.1",
+          "8.1.4.2",
+          "8.1.4.3"
+        ],
+        "porcentaje_cobertura": 100.0,
+        "porcentaje_titulo": 100.0
+      }
+    },
+    {
+      "norma": "ISO9001",
+      "encabezados": 106,
+      "raices": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "huerfanos": [],
+      "huecos": [
+        [
+          "0",
+          [
+            1,
+            2,
+            3
+          ]
+        ]
+      ],
+      "reanclaje": {
+        "total": 67,
+        "verificados": 67,
+        "no_localizados": 0,
+        "desalineados": [],
+        "ambiguos": 0,
+        "porcentaje": 100.0
+      },
+      "encabezados_segmento": {
+        "total": 106,
+        "ok": 106,
+        "fallos": [],
+        "porcentaje": 100.0
+      },
+      "cobertura": {
+        "total": 79,
+        "ok": 79,
+        "fallos": [],
+        "porcentaje": 100.0
+      },
+      "arbol_oficial": {
+        "disponible": true,
+        "norma": "ISO9001",
+        "oficiales": 76,
+        "evaluadas": 76,
+        "coincidentes": 76,
+        "ausentes": [],
+        "titulo_distinto": [],
+        "adicionales": [
+          "0.4",
+          "4.4.1",
+          "4.4.2",
+          "6.1.1",
+          "6.1.2",
+          "6.2.1",
+          "6.2.2",
+          "7.1.5.1",
+          "7.1.5.2",
+          "7.5.3.1",
+          "7.5.3.2",
+          "8.2.3.1",
+          "8.2.3.2",
+          "8.7.1",
+          "8.7.2",
+          "9.2.1",
+          "9.2.2",
+          "10.2.1",
+          "10.2.2"
+        ],
+        "porcentaje_cobertura": 100.0,
+        "porcentaje_titulo": 100.0
+      }
+    }
+  ],
+  "duplicados": [],
+  "total_catalogo": 325,
+  "total_normativos": 154,
+  "indice_global": 100.0,
+  "comprobaciones": 874,
+  "comprobaciones_ok": 874,
+  "arbol_oficial": {
+    "comprobaciones": 181,
+    "comprobaciones_ok": 181,
+    "porcentaje": 100.0
+  }
+}

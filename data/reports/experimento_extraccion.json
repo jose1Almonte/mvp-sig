@@ -1,0 +1,215 @@
+{
+  "corpus": "C:\\Users\\josey\\OneDrive\\Desktop\\agente tesis\\creaciones de antigravity\\corpus_piloto_30",
+  "docling_disponible": true,
+  "nota_calentamiento": "En Docling, el primer archivo incluye la carga perezosa de modelos en memoria (DocumentConverter), por lo que se reporta tambien el promedio excluyendo el primer archivo.",
+  "resumen": {
+    "nativo": {
+      "archivos_evaluados": 6,
+      "archivos_ok": 6,
+      "tiempo_total_s": 3.717,
+      "tiempo_medio_s": 0.62,
+      "tiempo_primer_archivo_s": 1.762,
+      "tiempo_medio_sin_calentamiento_s": 0.391,
+      "bloques_brutos_total": 92,
+      "bloques_tabla_total": 22,
+      "caracteres_brutos_total": 72636,
+      "caracteres_limpios_total": 71428,
+      "fragmentos_total": 126
+    },
+    "docling": {
+      "archivos_evaluados": 6,
+      "archivos_ok": 6,
+      "tiempo_total_s": 2520.892,
+      "tiempo_medio_s": 420.149,
+      "tiempo_primer_archivo_s": 183.304,
+      "tiempo_medio_sin_calentamiento_s": 467.518,
+      "bloques_brutos_total": 160,
+      "bloques_tabla_total": 47,
+      "caracteres_brutos_total": 85908,
+      "caracteres_limpios_total": 85889,
+      "fragmentos_total": 197
+    }
+  },
+  "detalle": [
+    {
+      "archivo": "DOC-DIR-02.pdf",
+      "formato": "PDF",
+      "veredicto_esperado": "CUMPLE",
+      "bytes": 9315,
+      "nativo": {
+        "motor": "nativo",
+        "ok": true,
+        "error": null,
+        "segundos": 1.762,
+        "paginas": 2,
+        "bloques_brutos": 2,
+        "bloques_tabla": 0,
+        "caracteres_brutos": 6300,
+        "caracteres_limpios": 6300,
+        "fragmentos_chunker": 6
+      },
+      "docling": {
+        "motor": "docling",
+        "ok": true,
+        "error": null,
+        "segundos": 183.304,
+        "paginas": 2,
+        "bloques_brutos": 13,
+        "bloques_tabla": 2,
+        "caracteres_brutos": 2812,
+        "caracteres_limpios": 2812,
+        "fragmentos_chunker": 13
+      }
+    },
+    {
+      "archivo": "DOC-PROC-03.pdf",
+      "formato": "PDF",
+      "veredicto_esperado": "NO_CUMPLE",
+      "bytes": 15897,
+      "nativo": {
+        "motor": "nativo",
+        "ok": true,
+        "error": null,
+        "segundos": 0.159,
+        "paginas": 4,
+        "bloques_brutos": 4,
+        "bloques_tabla": 0,
+        "caracteres_brutos": 10627,
+        "caracteres_limpios": 9419,
+        "fragmentos_chunker": 10
+      },
+      "docling": {
+        "motor": "docling",
+        "ok": true,
+        "error": null,
+        "segundos": 2330.449,
+        "paginas": 4,
+        "bloques_brutos": 47,
+        "bloques_tabla": 13,
+        "caracteres_brutos": 9813,
+        "caracteres_limpios": 9794,
+        "fragmentos_chunker": 46
+      }
+    },
+    {
+      "archivo": "DOC-DIR-01.docx",
+      "formato": "DOCX",
+      "veredicto_esperado": "CUMPLE",
+      "bytes": 27885,
+      "nativo": {
+        "motor": "nativo",
+        "ok": true,
+        "error": null,
+        "segundos": 1.435,
+        "paginas": 0,
+        "bloques_brutos": 59,
+        "bloques_tabla": 11,
+        "caracteres_brutos": 24473,
+        "caracteres_limpios": 24473,
+        "fragmentos_chunker": 62
+      },
+      "docling": {
+        "motor": "docling",
+        "ok": true,
+        "error": null,
+        "segundos": 5.236,
+        "paginas": 0,
+        "bloques_brutos": 59,
+        "bloques_tabla": 11,
+        "caracteres_brutos": 24700,
+        "caracteres_limpios": 24700,
+        "fragmentos_chunker": 63
+      }
+    },
+    {
+      "archivo": "DOC-AUD-04.docx",
+      "formato": "DOCX",
+      "veredicto_esperado": "NO_CUMPLE",
+      "bytes": 16296,
+      "nativo": {
+        "motor": "nativo",
+        "ok": true,
+        "error": null,
+        "segundos": 0.153,
+        "paginas": 0,
+        "bloques_brutos": 22,
+        "bloques_tabla": 6,
+        "caracteres_brutos": 6000,
+        "caracteres_limpios": 6000,
+        "fragmentos_chunker": 22
+      },
+      "docling": {
+        "motor": "docling",
+        "ok": true,
+        "error": null,
+        "segundos": 1.288,
+        "paginas": 0,
+        "bloques_brutos": 22,
+        "bloques_tabla": 6,
+        "caracteres_brutos": 6086,
+        "caracteres_limpios": 6086,
+        "fragmentos_chunker": 22
+      }
+    },
+    {
+      "archivo": "DOC-DIR-03.xlsx",
+      "formato": "XLSX",
+      "veredicto_esperado": "CUMPLE",
+      "bytes": 17003,
+      "nativo": {
+        "motor": "nativo",
+        "ok": true,
+        "error": null,
+        "segundos": 0.152,
+        "paginas": 0,
+        "bloques_brutos": 3,
+        "bloques_tabla": 3,
+        "caracteres_brutos": 14326,
+        "caracteres_limpios": 14326,
+        "fragmentos_chunker": 16
+      },
+      "docling": {
+        "motor": "docling",
+        "ok": true,
+        "error": null,
+        "segundos": 0.532,
+        "paginas": 3,
+        "bloques_brutos": 11,
+        "bloques_tabla": 9,
+        "caracteres_brutos": 29176,
+        "caracteres_limpios": 29176,
+        "fragmentos_chunker": 35
+      }
+    },
+    {
+      "archivo": "DOC-DIR-05.xlsx",
+      "formato": "XLSX",
+      "veredicto_esperado": "CUMPLE_PARCIAL",
+      "bytes": 13667,
+      "nativo": {
+        "motor": "nativo",
+        "ok": true,
+        "error": null,
+        "segundos": 0.056,
+        "paginas": 0,
+        "bloques_brutos": 2,
+        "bloques_tabla": 2,
+        "caracteres_brutos": 10910,
+        "caracteres_limpios": 10910,
+        "fragmentos_chunker": 10
+      },
+      "docling": {
+        "motor": "docling",
+        "ok": true,
+        "error": null,
+        "segundos": 0.083,
+        "paginas": 2,
+        "bloques_brutos": 8,
+        "bloques_tabla": 6,
+        "caracteres_brutos": 13321,
+        "caracteres_limpios": 13321,
+        "fragmentos_chunker": 18
+      }
+    }
+  ]
+}

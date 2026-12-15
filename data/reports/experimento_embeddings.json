@@ -1,0 +1,51 @@
+{
+  "fragmentos": 471,
+  "base_produccion": {
+    "modelo": "mxbai-embed-large",
+    "dim": 1024,
+    "casos": 20,
+    "k": 5,
+    "precision@k": 0.3,
+    "recall@k": 0.5875,
+    "mrr": 0.5125,
+    "ndcg@k": 0.5365,
+    "precision@k_documento": 0.2883,
+    "recall@k_documento": 0.5875,
+    "mrr_documento": 0.5167,
+    "ndcg@k_documento": 0.5456
+  },
+  "comparaciones": [
+    {
+      "modelo": "nomic-embed-text",
+      "dim": 768,
+      "estado": "ok",
+      "segundos_indexado": 34.9,
+      "casos": 20,
+      "k": 5,
+      "precision@k": 0.36,
+      "recall@k": 0.6,
+      "mrr": 0.5792,
+      "ndcg@k": 0.5827,
+      "precision@k_documento": 0.3083,
+      "recall@k_documento": 0.6,
+      "mrr_documento": 0.5833,
+      "ndcg@k_documento": 0.6
+    },
+    {
+      "modelo": "bge-m3",
+      "dim": 1024,
+      "estado": "ok",
+      "segundos_indexado": 25.2,
+      "casos": 20,
+      "k": 5,
+      "precision@k": 0.42,
+      "recall@k": 0.7417,
+      "mrr": 0.6417,
+      "ndcg@k": 0.657,
+      "precision@k_documento": 0.3475,
+      "recall@k_documento": 0.7417,
+      "mrr_documento": 0.6417,
+      "ndcg@k_documento": 0.6717
+    }
+  ]
+}

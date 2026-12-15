@@ -161,6 +161,31 @@ class TestCuadro:
             if f.estado == "no ejecutado":
                 assert "Estimado" in f.nota
 
+    def test_modelo_pago_ejecutado_extrapola_coste_por_requisito(self, monkeypatch):
+        corrida = CorridaBenchmark(proveedor="gemini", modelo="gemini-3.5-flash-lite")
+        monkeypatch.setattr(
+            CorridaBenchmark,
+            "resumen",
+            lambda self: {
+                "estado": "ok",
+                "proveedor": self.proveedor,
+                "modelo": self.modelo,
+                "requisitos_evaluados": 20,
+                "tasa_trazabilidad_verificada": 0.95,
+                "latencia_media_s": 2.0,
+                "tokens_promedio_entrada": 4000,
+                "tokens_promedio_salida": 800,
+                "costo_usd_total": 0.04,
+            },
+        )
+        filas = costos.filas_costo_efectividad([corrida], requisitos_totales=154)
+        fila_gemini = next(f for f in filas if f.etiqueta == "gemini/gemini-3.5-flash-lite")
+        assert fila_gemini.estado == "ejecutado"
+        assert fila_gemini.coste_usd == pytest.approx(0.308, abs=0.0005)
+        assert fila_gemini.coste_por_mil == pytest.approx(2.0, abs=0.001)
+        assert fila_gemini.extras["costo_corrida_usd"] == pytest.approx(0.04, abs=1e-6)
+        assert fila_gemini.extras["requisitos_evaluados"] == 20
+
     def test_el_informe_markdown_contiene_todos_los_modelos(self):
         filas = costos.filas_costo_efectividad([], requisitos_totales=1000)
         md = costos.informe_markdown(filas, requisitos_totales=1000)

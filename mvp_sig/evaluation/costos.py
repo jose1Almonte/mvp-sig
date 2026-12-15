@@ -372,6 +372,18 @@ def filas_costo_efectividad(
 
         ejecutados.add(clave)
         coste_real = float(r.get("costo_usd_total", 0) or 0)
+        n_eval = int(r.get("requisitos_evaluados") or len(c.resultados) or 0)
+        if n_eval > 0 and coste_real > 0:
+            coste_por_req = coste_real / n_eval
+            coste_extrapolado = round(coste_por_req * requisitos_totales, 4)
+            coste_por_mil = round(coste_por_req * 1000, 3)
+        elif requisitos_totales > 0 and coste_real > 0:
+            coste_extrapolado = coste_real
+            coste_por_mil = round(coste_real / requisitos_totales * 1000, 3)
+        else:
+            coste_extrapolado = 0.0
+            coste_por_mil = 0.0
+
         fila = FilaCostoEfectividad(
             modelo=ref.nombre if ref else c.modelo,
             etiqueta=etiqueta,
@@ -381,11 +393,14 @@ def filas_costo_efectividad(
             latencia_s=r.get("latencia_media_s"),
             tokens_in=r.get("tokens_promedio_entrada"),
             tokens_out=r.get("tokens_promedio_salida"),
-            coste_usd=coste_real,
+            coste_usd=coste_extrapolado,
+            coste_por_mil=coste_por_mil,
             nota=ref.nota if ref else "",
+            extras={
+                "costo_corrida_usd": round(coste_real, 6),
+                "requisitos_evaluados": n_eval,
+            },
         )
-        if requisitos_totales:
-            fila.coste_por_mil = round(coste_real / requisitos_totales * 1000, 3)
         filas.append(fila)
 
     # Modelos del anteproyecto que no se pudieron ejecutar: coste estimado.
